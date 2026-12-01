@@ -4,6 +4,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+# QCOM common checks this before BoardConfigCommon.mk is loaded.
+TARGET_BOARD_PLATFORM := atoll
+
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 
@@ -76,8 +79,11 @@ PRODUCT_COPY_FILES += \
 
 
 PRODUCT_COPY_FILES += \
-    $(call find-copy-subdir-files,*,$(LOCAL_PATH)/audio/odm/,$(TARGET_COPY_OUT_ODM)/etc) \
     $(call find-copy-subdir-files,*,$(LOCAL_PATH)/audio/vendor/,$(TARGET_COPY_OUT_VENDOR)/etc)
+
+# RealmeParts is installed as a system privileged app and requests this permission.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/permissions/permissions-sm7125.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/permissions-sm7125.xml
 
 # Bluetooth
 PRODUCT_PACKAGES += \
