@@ -24,8 +24,11 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 # Setup dalvik vm configs
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
-# Add common definitions for Qualcomm
-$(call inherit-product, hardware/qcom-caf/common/common.mk)
+# AOSPA imports its native device/qcom/common setup from aospa-target.mk.
+# Other ROMs use the Lineage CAF common product definitions when present.
+ifeq ($(filter aospa_%,$(TARGET_PRODUCT)),)
+$(call inherit-product-if-exists, hardware/qcom-caf/common/common.mk)
+endif
 
 # speaker layout channel mask
 $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
@@ -215,7 +218,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml
 
 # Health 
-$(call inherit-product, vendor/qcom/opensource/healthd-ext/health-vendor-product.mk)
+$(call inherit-product-if-exists, vendor/qcom/opensource/healthd-ext/health-vendor-product.mk)
 
 # HIDL
 PRODUCT_PACKAGES += \
@@ -368,8 +371,12 @@ PRODUCT_COPY_FILES += \
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
-    $(LOCAL_PATH)/overlay \
+    $(LOCAL_PATH)/overlay
+
+ifneq ($(wildcard lineage-sdk/Android.bp),)
+DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay-lineage
+endif
 
 # Perf
 PRODUCT_PACKAGES += \
@@ -377,9 +384,20 @@ PRODUCT_PACKAGES += \
 
 # Power
 PRODUCT_PACKAGES += \
-    android.hardware.power-service.lineage-libperfmgr \
-    android.hardware.power@1.2.vendor \
-    libqti-perfd-client
+    android.hardware.power@1.2.vendor
+
+ifneq ($(wildcard hardware/lineage/interfaces/power-libperfmgr),)
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.lineage-libperfmgr
+endif
+
+# Lineage CAF provides this client library; AOSPA devices use the proprietary
+# copy already included by the shared vendor makefile.
+ifeq ($(filter aospa_%,$(TARGET_PRODUCT)),)
+ifneq ($(wildcard hardware/qcom-caf/common/libqti-perfd-client),)
+PRODUCT_PACKAGES += libqti-perfd-client
+endif
+endif
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json \
@@ -443,11 +461,20 @@ PRODUCT_DISABLE_SCUDO := true
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
     kernel/realme/sm7125 \
+    hardware/oplus
+
+ifneq ($(wildcard hardware/lineage/interfaces/power-libperfmgr),)
+PRODUCT_SOONG_NAMESPACES += \
     hardware/google/interfaces \
     hardware/google/pixel \
-    hardware/lineage/interfaces/power-libperfmgr \
-    hardware/oplus \
-    hardware/qcom-caf/common/libqti-perfd-client
+    hardware/lineage/interfaces/power-libperfmgr
+endif
+
+ifeq ($(filter aospa_%,$(TARGET_PRODUCT)),)
+ifneq ($(wildcard hardware/qcom-caf/common/libqti-perfd-client),)
+PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/common/libqti-perfd-client
+endif
+endif
 
 
 # Speed profile services and wifi-service to reduce RAM and storage
