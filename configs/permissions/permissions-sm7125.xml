@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<permissions>
+    <privapp-permissions package="org.aospextended.device">
+        <permission name="android.permission.CONFIGURE_DISPLAY_BRIGHTNESS" />
+    </privapp-permissions>
+</permissions>
