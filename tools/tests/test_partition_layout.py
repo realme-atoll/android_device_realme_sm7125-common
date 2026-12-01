@@ -35,19 +35,19 @@ class PartitionLayoutTest(unittest.TestCase):
             output = subprocess.check_output(['make', '--no-print-directory', '-s'], cwd=root, text=True)
             return tuple(map(int, output.split()))
 
-    def test_rmx2061_geometry_is_correct_with_either_camera(self):
-        for feature, reserve in (('true', 128 * MIB), ('false', 500 * MIB)):
-            with self.subTest(camera=feature):
-                self.assertEqual(self.layout('RMX2061', feature),
-                                 (7804 * MIB, 7800 * MIB, reserve, reserve))
+    def test_all_devices_use_resized_geometry(self):
+        for device in ('RMX2061', 'RMX2170', 'RMX3081'):
+            for feature in (None, 'true', 'false'):
+                with self.subTest(device=device, camera=feature):
+                    self.assertEqual(self.layout(device, feature),
+                                     (7804 * MIB, 7800 * MIB, 128 * MIB, 128 * MIB))
 
-    def test_camera_padding_applies_after_rom_reserve_defaults(self):
-        self.assertEqual(self.layout('RMX2061', 'true', 500 * MIB)[2:], (128 * MIB, 128 * MIB))
-        self.assertEqual(self.layout('RMX2061', 'false', 256 * MIB)[2:], (256 * MIB, 256 * MIB))
-
-    def test_other_device_keeps_its_existing_geometry(self):
-        self.assertEqual(self.layout('RMX2170'),
-                         (8084 * MIB, 8080 * MIB, 500 * MIB, 500 * MIB))
+    def test_reserved_padding_applies_after_rom_reserve_defaults(self):
+        for device in ('RMX2061', 'RMX2170', 'RMX3081'):
+            for feature, reserve in (('true', 500 * MIB), ('false', 256 * MIB)):
+                with self.subTest(device=device, camera=feature, reserve=reserve):
+                    self.assertEqual(self.layout(device, feature, reserve)[2:],
+                                     (128 * MIB, 128 * MIB))
 
 
 if __name__ == '__main__':
