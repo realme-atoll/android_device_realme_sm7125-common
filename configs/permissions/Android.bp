@@ -1,4 +1,17 @@
 prebuilt_etc {
+    name: "privapp-permissions_org.aospextended.device.xml",
+    src: "privapp-permissions_org.aospextended.device.xml",
+    relative_install_path: "permissions",
+}
+
+prebuilt_etc {
+    name: "default-permissions_com.android.dialer.xml",
+    src: "default-permissions_com.android.dialer.xml",
+    relative_install_path: "default-permissions",
+    product_specific: true,
+}
+
+prebuilt_etc {
     name: "com.google.android.apps.dialer.call_recording_audio.features.xml",
     sub_dir: "permissions",
     src: "com.google.android.apps.dialer.call_recording_audio.features.xml",

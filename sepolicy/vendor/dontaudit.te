@@ -30,7 +30,7 @@ dontaudit {
 } vendor_diag_device:chr_file { read write open ioctl };
 dontaudit vendor_qtidataservices_app default_prop:file { read open getattr map };
 dontaudit vendor_rmt_storage { default_prop system_prop }:file { read open getattr map };
-dontaudit hal_camera_default { default_prop system_prop }:file { read open getattr map };
+dontaudit hal_camera_default { default_prop system_prop radio_prop }:file { read open getattr map };
 dontaudit init self:capability sys_ptrace;
 dontaudit rild system_prop:property_service set;
 dontaudit vendor_hal_gnss_qti vendor_pd_locater_dbg_prop:file { read open getattr map };
@@ -39,3 +39,4 @@ dontaudit vendor_init proc_security:file write;
 dontaudit fsck sysfs:file read;
 dontaudit vendor_hvdcp kmsg_device:chr_file { getattr write };
 dontaudit kernel self:qipcrtr_socket create;
+dontaudit hal_bluetooth_default vendor_ramdump_vendor_data_file:dir read;
