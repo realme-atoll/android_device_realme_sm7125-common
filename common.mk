@@ -81,9 +81,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(LOCAL_PATH)/audio/vendor/,$(TARGET_COPY_OUT_VENDOR)/etc)
 
-# RealmeParts is installed as a system privileged app and requests this permission.
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/permissions/permissions-sm7125.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/permissions-sm7125.xml
+# Device permission XMLs
+PRODUCT_PACKAGES += \
+    privapp-permissions_org.aospextended.device.xml \
+    default-permissions_com.android.dialer.xml
 
 # Bluetooth
 PRODUCT_PACKAGES += \

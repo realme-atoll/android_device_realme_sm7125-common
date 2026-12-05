@@ -217,7 +217,7 @@
     <string name="fastcharge_title">Restrict fast charging</string>
     <string name="fastcharge_summary">Limit charging speed and temperature</string>
     <string name="force_fastcharge_title">Force USB fast charge</string>
-    <string name="force_fastcharge_summary">Allow up to 900mA current on USB 2.0 ports</string>
+    <string name="force_fastcharge_summary">Allow up to 900 mA on standard USB 2.0 ports. USB-PD uses its negotiated limit.</string>
     <string name="skip_pcc_title">Fingerprint color override</string>
     <string name="skip_pcc_summary">Bypass color correction during unlock\nWarning: May affect fingerprint speed and accuracy</string>
 </resources>
