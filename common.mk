@@ -27,17 +27,10 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 # Include QCOM-CAF common product definitions when present (AOSPA uses device/qcom/common instead).
 $(call inherit-product-if-exists, hardware/qcom-caf/common/common.mk)
 
-# speaker layout channel mask
-$(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
-
 # Partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BOARD_PLATFORM := atoll
 PRODUCT_USES_QCOM_HARDWARE := true
-
-# Remove unwanted packages
-PRODUCT_PACKAGES += \
-    RemovePackages
 
 # AID/fs configs
 PRODUCT_PACKAGES += \
@@ -81,11 +74,6 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(LOCAL_PATH)/audio/vendor/,$(TARGET_COPY_OUT_VENDOR)/etc)
 
-# Device permission XMLs
-PRODUCT_PACKAGES += \
-    privapp-permissions_org.aospextended.device.xml \
-    default-permissions_com.android.dialer.xml
-
 # Bluetooth
 PRODUCT_PACKAGES += \
     audio.bluetooth.default
@@ -104,9 +92,6 @@ PRODUCT_COPY_FILES += \
 TARGET_BOOT_ANIMATION_RES := 1080
 TARGET_SCREEN_HEIGHT := 2400
 TARGET_SCREEN_WIDTH := 1080
-
-# Target
-TARGET_SUPPORTS_QUICK_TAP := true
 
 # OMX
 TARGET_SUPPORTS_OMX_SERVICE := false
@@ -157,17 +142,13 @@ PRODUCT_PACKAGES += \
 
 # DRM
 PRODUCT_PACKAGES += \
-    android.hardware.drm-service.clearkey
+    android.hardware.drm@1.3-service.clearkey
 
 PRODUCT_PACKAGES += \
     android.hardware.drm@1.0.vendor \
     android.hardware.drm@1.1.vendor \
     android.hardware.drm@1.2.vendor \
-    android.hardware.drm@1.3.vendor \
-    android.hardware.drm@1.4.vendor
-
-# Dolby
-$(call inherit-product-if-exists, hardware/dolby/dolby.mk)
+    android.hardware.drm@1.3.vendor
 
 # Enable project quotas and casefolding for emulated storage without sdcardfs
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
@@ -182,18 +163,13 @@ PRODUCT_PACKAGES += \
 
 # Fingerprint
 PRODUCT_PACKAGES += \
-    android.hardware.biometrics.fingerprint@2.3-service.realme_sm7125
+    android.hardware.biometrics.fingerprint@2.1-service.realme_sm7125
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.fingerprint.xml
 
-$(call soong_config_set,surfaceflinger,udfps_lib,//device/realme/sm7125-common/fingerprint:libudfps_extension.realme_sm7125)
-
 # Fingerprint shims
 PRODUCT_PACKAGES += \
-    libshims_aidl_fingerprint_v2.oplus \
-    libshims_aidl_fingerprint_v3.oplus \
-    libshims_aidl_fingerprint_v4.oplus \
     libshims_fingerprint.oplus
 
 #FM
@@ -231,9 +207,6 @@ PRODUCT_PACKAGES += \
     libhwbinder \
     libhwbinder.vendor
 
-# Init
-$(call soong_config_set,libinit,vendor_init_lib,//$(LOCAL_PATH):libinit_realme_sm7125)
-
 # Init files and scripts for RMX2061
 PRODUCT_PACKAGES += \
     fstab.default \
@@ -263,9 +236,9 @@ PRODUCT_PACKAGES += \
     init.sm7125.rc
 
 # Recovery 
-PRODUCT_PACKAGES += \
-    init.recovery.qcom.rc \
-    init.recovery.usb.rc
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/recovery/root/init.recovery.qcom.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.qcom.rc \
+    $(LOCAL_PATH)/recovery/root/init.recovery.usb.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.usb.rc
 
 # Vendor shell scripts
 PRODUCT_PACKAGES += \
@@ -298,9 +271,6 @@ PRODUCT_COPY_FILES += \
 # Lights
 PRODUCT_PACKAGES += \
     android.hardware.light@2.0-service.realme_sm7125
-
-#Lawnchair
-$(call inherit-product-if-exists, vendor/lawnchair/lawnchair.mk)
 
 #LiveDisplay
 
@@ -405,8 +375,8 @@ PRODUCT_DEXPREOPT_SPEED_APPS += \
 
 #Protobuf
 PRODUCT_PACKAGES += \
-    libprotobuf-cpp-full-3.9.1-vendorcompat \
-    libprotobuf-cpp-lite-3.9.1-vendorcompat
+    libprotobuf-cpp-full \
+    libprotobuf-cpp-lite
 
 # QTI FWK Detect
 PRODUCT_PACKAGES += \
@@ -417,10 +387,6 @@ PRODUCT_PACKAGES += \
     com.android.ims.rcsmanager \
     PresencePolling \
     RcsService
-
-# RealmeParts
-PRODUCT_PACKAGES += \
-    RealmeParts
 
 # RIL
 PRODUCT_PACKAGES += \
@@ -449,14 +415,10 @@ PRODUCT_PACKAGES += \
     vendor.qti.hardware.servicetracker@1.1.vendor \
     vendor.qti.hardware.servicetracker@1.2.vendor
 
-# Disable Scudo to save RAM.
-PRODUCT_DISABLE_SCUDO := true
-
 # Soong namespaces
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
-    kernel/realme/sm7125 \
-    hardware/oplus
+    kernel/realme/sm7125
 
 ifneq ($(wildcard hardware/lineage/interfaces/power-libperfmgr),)
 PRODUCT_SOONG_NAMESPACES += \
@@ -503,24 +465,13 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.telephony.cdma.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.cdma.xml \
     frameworks/native/data/etc/android.software.sip.voip.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.sip.voip.xml
 
-# Tethering
-PRODUCT_PACKAGES += \
-    TetheringConfigOverlay
-
-# Thermal
-PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.realme_sm7125
-
 # Touchscreen
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
 
-# UFFD GC
-OVERRIDE_ENABLE_UFFD_GC := false
-
 # USB
 PRODUCT_PACKAGES += \
-    android.hardware.usb@1.3-service.dual_role_usb 
+    android.hardware.usb@1.0-service
 
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
@@ -528,7 +479,7 @@ PRODUCT_COPY_FILES += \
 
 # Vibrator
 PRODUCT_PACKAGES += \
-    vendor.qti.hardware.vibrator.service
+    android.hardware.vibrator@1.0-service
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/vibrator/excluded-input-devices.xml:$(TARGET_COPY_OUT_VENDOR)/etc/excluded-input-devices.xml
@@ -635,7 +586,6 @@ PRODUCT_PACKAGES += \
     android.hardware.cas@1.0.vendor \
     android.hardware.cas@1.1.vendor \
     android.hardware.cas@1.2.vendor \
-    android.hardware.common-V1-ndk \
     android.hardware.confirmationui@1.0.vendor \
     android.hardware.contexthub@1.0.vendor \
     android.hardware.contexthub@1.1.vendor \
@@ -650,7 +600,6 @@ PRODUCT_PACKAGES += \
     android.hardware.gnss@1.1.vendor \
     android.hardware.gnss@2.0.vendor \
     android.hardware.gnss@2.1.vendor \
-    android.hardware.graphics.common-V1-ndk \
     android.hardware.graphics.composer@2.1.vendor \
     android.hardware.graphics.composer@2.2.vendor \
     android.hardware.graphics.composer@2.3.vendor \

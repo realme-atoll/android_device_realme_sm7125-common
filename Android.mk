@@ -7,7 +7,7 @@
 LOCAL_PATH := $(call my-dir)
 
 ifneq ($(filter sm7125 RMX2061 RMX2170 RMX3081,$(TARGET_DEVICE)),)
-include $(call all-makefiles-under,$(LOCAL_PATH))
+include $(filter-out $(LOCAL_PATH)/RealmeParts/Android.mk $(LOCAL_PATH)/removePackages/Android.mk,$(call all-makefiles-under,$(LOCAL_PATH)))
 
 include $(CLEAR_VARS)
 
