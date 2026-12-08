@@ -162,6 +162,7 @@ BOARD_KERNEL_CMDLINE += swiotlb=1
 BOARD_KERNEL_CMDLINE += video=vfb:640x400,bpp=32,memsize=3072000
 BOARD_KERNEL_CMDLINE += kpti=off
 BOARD_KERNEL_CMDLINE += irqaffinity=0-3
+BOARD_KERNEL_CMDLINE += apparmor=1 security=apparmor
 
 
 # Core Partitions
