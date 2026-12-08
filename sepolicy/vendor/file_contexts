@@ -5,7 +5,7 @@
 /sys/bus/platform/devices/soc:fpc1020(/.*?)    u:object_r:vendor_sysfs_fps_attr:s0
 
 # Biometrics
-/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.3-service\.realme_sm7125    u:object_r:hal_fingerprint_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.1-service\.realme_sm7125    u:object_r:hal_fingerprint_default_exec:s0
 /(vendor|odm)/bin/hw/vendor\.oplus\.hardware\.biometrics\.fingerprint@2\.1-service              u:object_r:hal_fingerprint_default_exec:s0
 
 
@@ -39,9 +39,6 @@
 
 /vendor/bin/hw/android\.hardware\.light@2\.0-service\.realme_sm7125    u:object_r:hal_light_default_exec:s0
 
-# Dolby
-/(odm|vendor/odm)/bin/hw/vendor\.dolby\.hardware\.dms@2\.0-service    u:object_r:hal_dms_default_exec:s0
-
 # Oppo nv
 /data/opponvitems(/.*)?    u:object_r:rm_vendor_radio_vendor_data_file:s0
 
@@ -61,5 +58,3 @@
 
 # SecureElement
 /(vendor|odm)/bin/hw/android\.hardware\.secure_element@1\.0-service-disabled      u:object_r:hal_secure_element_default_exec:s0
-# Device-owned AIDL thermal HAL
-/vendor/bin/hw/android\.hardware\.thermal-service\.realme_sm7125    u:object_r:hal_thermal_default_exec:s0
