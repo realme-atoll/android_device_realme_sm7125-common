@@ -179,6 +179,7 @@ ro.hardware.nfc_nci=nqx.default
 vendor.power.pasr.enabled=true
 
 # Perf
+ro.vendor.extension_library=libqti-perfd-client.so
 vendor.perf.framepacing.enable=1
 
 # Radio
@@ -208,7 +209,6 @@ persist.vendor.radio.enable_temp_dds=true
 persist.vendor.radio.data_ltd_sys_ind=1
 persist.vendor.radio.calls.on.ims=1
 persist.vendor.radio.videopause.mode=1
-persist.radio.videopause.mode=1
 
 # Seamless transfer
 sys.fflag.override.settings_seamless_transfer=true

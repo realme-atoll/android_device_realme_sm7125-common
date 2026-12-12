@@ -96,6 +96,7 @@ persist.sys.radio.force_lte_ca=true
 ril.subscription.types=NV,RUIM
 ro.telephony.default_network=22,22
 telephony.lteOnCdmaDevice=1
+persist.radio.videopause.mode=1
 
 # SSR
 persist.vendor.ssr.restart_level=ALL_ENABLE

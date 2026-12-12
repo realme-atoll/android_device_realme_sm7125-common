@@ -725,7 +725,8 @@ vendor/lib64/unnhal-acc-hta.so
 vendor/lib64/unnhal-acc-hvx.so
 
 # NFC - from RMX2170EU
-odm/etc/init/init.SN100x.nfc.rc|0370b2ce79223865f00bbb6228a06f30b169980e
+vendor/bin/nqnfcinfo
+odm/etc/init/init.SN100x.nfc.rc|0370b2ce79223865f00bbb6228a06f30b169980e|531b5f0eff66209cdf4c0e1618177fcfda19fb82
 vendor/etc/libnfc-nci.conf|1b8111586cfc50afdc1cefd050984bbbb7f60d40
 odm/etc/libnfc-nxp-pnscr.conf|c9bbf87032cf73dc0b76793a15eff838f11ebf84
 odm/etc/libnfc-nxp-pnscr.conf:odm/etc/libnfc-nxp.conf|c9bbf87032cf73dc0b76793a15eff838f11ebf84
@@ -1082,7 +1083,6 @@ vendor/lib64/vendor.qti.ims.rcsconfig@2.1.so
 odm/lib64/vendor.oplus.hardware.ims@1.0.so
 
 # Sensors
-vendor/bin/init.qcom.sensors.sh
 vendor/bin/sensors.qti
 vendor/bin/sscrpcd
 vendor/etc/init/init.vendor.sensors.rc
