@@ -1,0 +1,14 @@
+# The Dolby service also reads other vendor audio settings.
+get_prop(hal_dms_default, vendor_audio_prop)
+
+# Limit writes to the scenario property used by the Dolby service.
+set_prop(hal_dms_default, vendor_dms_scenario_prop)
+
+# Preserve audio-stack access after moving the property to its own label.
+get_prop(hal_audio_default, vendor_dms_scenario_prop)
+get_prop(audioserver, vendor_dms_scenario_prop)
+get_prop(mediaextractor, vendor_dms_scenario_prop)
+get_prop(mediaserver, vendor_dms_scenario_prop)
+set_prop(vendor_init, vendor_dms_scenario_prop)
+set_prop(vendor_qti_init_shell, vendor_dms_scenario_prop)
+allow flags_health_check vendor_dms_scenario_prop:file open;

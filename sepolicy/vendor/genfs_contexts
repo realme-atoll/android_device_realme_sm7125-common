@@ -1,6 +1,9 @@
 # Oppo Display
 genfscon sysfs /kernel/oppo_display      u:object_r:sysfs_oppo_display:s0
 
+# The raw userdata disk's zoned-model attribute is needed by fsck.f2fs.
+genfscon sysfs /devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda/queue/zoned u:object_r:vendor_sysfs_ufs_zoned:s0
+
 # Touchpanel
 genfscon proc /touchpanel              u:object_r:proc_touchpanel:s0
 
