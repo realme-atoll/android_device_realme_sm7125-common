@@ -36,7 +36,14 @@ dontaudit rild system_prop:property_service set;
 dontaudit vendor_hal_gnss_qti vendor_pd_locater_dbg_prop:file { read open getattr map };
 dontaudit vendor_hal_capabilityconfigstore_qti_default vendor_cap_configstore_dbg_prop:file { read open getattr map };
 dontaudit vendor_init proc_security:file write;
-dontaudit fsck sysfs:file read;
 dontaudit vendor_hvdcp kmsg_device:chr_file { getattr write };
 dontaudit kernel self:qipcrtr_socket create;
+dontaudit kernel proc:file read;
 dontaudit hal_bluetooth_default vendor_ramdump_vendor_data_file:dir read;
+dontaudit { hal_fingerprint_default rild } default_prop:property_service set;
+dontaudit {
+  hal_audio_default
+  hal_power_default
+  vendor_hal_gnss_qti
+  vendor_location
+} cgroup_v2:file { read open getattr };

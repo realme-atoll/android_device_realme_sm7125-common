@@ -1,6 +1,9 @@
 # Oppo display
 type sysfs_oppo_display, fs_type, sysfs_type;
 
+# UFS zoned-model attribute used by fsck.f2fs
+type vendor_sysfs_ufs_zoned, fs_type, sysfs_type;
+
 # Touchpanel
 type proc_touchpanel, fs_type, proc_type;
 

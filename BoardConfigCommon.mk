@@ -254,6 +254,9 @@ VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
 -include device/lineage/sepolicy/libperfmgr/sepolicy.mk
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
 BOARD_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
+ifneq ($(wildcard hardware/dolby/sepolicy/vendor/hal_dms_default.te),)
+BOARD_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/dolby
+endif
 
 # SurfaceFlinger
 #TARGET_USE_AOSP_SURFACEFLINGER := true

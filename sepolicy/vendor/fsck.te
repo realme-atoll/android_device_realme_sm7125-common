@@ -2,4 +2,5 @@
 allow fsck block_device:blk_file { ioctl };
 allow fsck vendor_modem_efs_partition_device:blk_file rw_file_perms;
 allow fsck sysfs:file getattr;
+allow fsck vendor_sysfs_ufs_zoned:file { getattr open read };
 allow fsck self:capability kill;
