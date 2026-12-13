@@ -68,6 +68,17 @@ function blob_fixup() {
                 -e 's@^([[:blank:]]*mkdir /data/opponvitems[[:blank:]]+0771 radio radio)([[:space:]]*)$@\1 encryption=Attempt\2@' \
                 -e '/^[[:blank:]]*write \/proc\/sys\/fs\/suid_dumpable[[:space:]]/d' "${2}"
             ;;
+        system_ext/etc/init/dpmd.rc)
+            sed -i -E \
+                -e 's@^([[:blank:]]*mkdir /data/dpm 0771 system system)([[:space:]]*)$@\1 encryption=Attempt\2@' \
+                -e 's@^service dpmd /system/system_ext/bin/dpmd$@service dpmd /system_ext/bin/dpmd@' "${2}"
+            ;;
+        vendor/etc/init/dpmQmiMgr.rc)
+            sed -i -E \
+                -e 's@^service dpmQmiMgr /system/vendor/bin/dpmQmiMgr$@service dpmQmiMgr /vendor/bin/dpmQmiMgr@' \
+                -e 's/^on property:persist\.vendor\.dpmhalservice\.enable=\*$/on property:persist.vendor.dpmhalservice.enable=1/' \
+                -e 's/^[[:blank:]]+(start|stop) dpmQmiMgr$/    \1 dpmQmiMgr/' "${2}"
+            ;;
         vendor/etc/init/imsrcsd.rc)
             sed -i 's/^    group radio vendor_qti_diag log inet wakelock$/    group radio diag inet log/' "${2}"
             ;;

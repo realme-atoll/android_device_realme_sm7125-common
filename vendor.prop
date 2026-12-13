@@ -157,6 +157,10 @@ ro.vendor.qti.cgroup_follow.enable=true
 persist.vendor.qti.inputopts.enable=true
 persist.vendor.qti.inputopts.movetouchslop=0.6
 
+# DPM
+persist.vendor.dpm.feature=1
+persist.vendor.dpmhalservice.enable=1
+
 # FM
 vendor.hw.fm.init=0
 
