@@ -29,7 +29,7 @@ public class FastChargeSettings {
     }
 
     public static boolean isEnabled(Context context) {
-        return Utils.getSharedPreferences(context).getBoolean(KEY, false);
+        return Utils.isSysfsEnabled(context, NODE, KEY, false);
     }
 
     public static void setEnabled(boolean enabled) {
@@ -40,6 +40,6 @@ public class FastChargeSettings {
         if (!isSupported()) {
             return;
         }
-        setEnabled(isEnabled(context));
+        setEnabled(Utils.getBooleanPref(context, KEY, false));
     }
 }

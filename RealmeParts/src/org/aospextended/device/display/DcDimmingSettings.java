@@ -29,7 +29,7 @@ public class DcDimmingSettings {
     }
 
     public static boolean isEnabled(Context context) {
-        return Utils.getSharedPreferences(context).getBoolean(KEY, false);
+        return Utils.isSysfsEnabled(context, NODE, KEY, false);
     }
 
     public static void setEnabled(boolean enabled) {
@@ -49,7 +49,7 @@ public class DcDimmingSettings {
         if (!isSupported()) {
             return;
         }
-        if (isEnabled(context)) {
+        if (Utils.getBooleanPref(context, KEY, false)) {
             setEnabled(true);
         }
     }

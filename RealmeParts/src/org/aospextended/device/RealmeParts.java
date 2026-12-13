@@ -20,6 +20,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import com.android.settingslib.PrimarySwitchPreference;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 import android.text.SpannableString;
@@ -80,6 +82,18 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
     private SwitchPreferenceCompat mSkipPcc;
     private SwitchPreferenceCompat mFastCharge;
     private SwitchPreferenceCompat mForceFastCharge;
+    private static final long LIVE_SYNC_INTERVAL_MS = 1000L;
+    private final Handler mLiveSyncHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mLiveSyncRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isResumed()) {
+                return;
+            }
+            syncPreferenceStates(false);
+            mLiveSyncHandler.postDelayed(this, LIVE_SYNC_INTERVAL_MS);
+        }
+    };
 
     @Override
 
@@ -110,27 +124,33 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
                  .findPreference("display_category");
         mDcDimming = (SwitchPreferenceCompat) findPreference(DcDimmingSettings.KEY);
         if (DcDimmingSettings.isSupported()) {
+            mDcDimming.setPersistent(false);
             mDcDimming.setChecked(DcDimmingSettings.isEnabled(getContext()));
             mDcDimming.setOnPreferenceChangeListener(this);
         } else if (display != null && mDcDimming != null) {
             display.removePreference(mDcDimming);
+            mDcDimming = null;
         }
 
         mHbm = (SwitchPreferenceCompat) findPreference(HbmSettings.KEY);
         if (HbmSettings.isSupported()) {
+            mHbm.setPersistent(false);
             mHbm.setChecked(HbmSettings.isEnabled(getContext()));
             mHbm.setOnPreferenceChangeListener(this);
         } else if (display != null && mHbm != null) {
             display.removePreference(mHbm);
+            mHbm = null;
         }
 
         mSkipPcc = (SwitchPreferenceCompat) findPreference(SkipPccSettings.KEY);
         if (SkipPccSettings.isSupported()) {
+            mSkipPcc.setPersistent(false);
             mSkipPcc.setChecked(SkipPccSettings.isEnabled(getContext()));
             mSkipPcc.setOnPreferenceChangeListener(this);
             mSkipPcc.setSummary(R.string.skip_pcc_summary);
         } else if (display != null && mSkipPcc != null) {
             display.removePreference(mSkipPcc);
+            mSkipPcc = null;
         }
 
         if (display != null && display.getPreferenceCount() == 0) {
@@ -156,6 +176,7 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
                  .findPreference("doze_category");
         mDozePref = (PrimarySwitchPreference) findPreference("doze");
         if (mDozePref != null) {
+            mDozePref.setPersistent(false);
             mDozePref.setChecked(org.aospextended.device.doze.DozeUtils.isDozeEnabled(getContext()));
             mDozePref.setOnPreferenceChangeListener(this);
             mDozePref.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
@@ -169,24 +190,29 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         }
         if (!org.aospextended.device.doze.DozeUtils.isDozeAvailable(getContext())) {
             getPreferenceScreen().removePreference(dozeCategory);
+            mDozePref = null;
         }
 
         PreferenceCategory touch = (PreferenceCategory) getPreferenceScreen()
                  .findPreference("touch_category");
         mGameTouch = (SwitchPreferenceCompat) findPreference(GameTouchSettings.KEY);
         if (GameTouchSettings.isSupported()) {
+            mGameTouch.setPersistent(false);
             mGameTouch.setChecked(GameTouchSettings.isEnabled(getContext()));
             mGameTouch.setOnPreferenceChangeListener(this);
         } else if (touch != null && mGameTouch != null) {
             touch.removePreference(mGameTouch);
+            mGameTouch = null;
         }
 
         mEdgeMistouch = (SwitchPreferenceCompat) findPreference(EdgeMistouchSettings.KEY);
         if (EdgeMistouchSettings.isSupported()) {
+            mEdgeMistouch.setPersistent(false);
             mEdgeMistouch.setChecked(EdgeMistouchSettings.isEnabled(getContext()));
             mEdgeMistouch.setOnPreferenceChangeListener(this);
         } else if (touch != null && mEdgeMistouch != null) {
             touch.removePreference(mEdgeMistouch);
+            mEdgeMistouch = null;
         }
 
         if (touch != null && touch.getPreferenceCount() == 0) {
@@ -197,13 +223,19 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
                  .findPreference("performance_category");
         mGpuBoost = (ListPreference) findPreference(GpuBoostSettings.KEY);
         if (GpuBoostSettings.isSupported()) {
+            mGpuBoost.setPersistent(false);
             mGpuBoost.setValue(GpuBoostSettings.getValue(getContext()));
             // SimpleSummaryProvider shows the current entry as the summary and
             // updates itself on change. It also avoids the String.format crash
             // that the manual setSummary path hit on entries containing '%'.
             mGpuBoost.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
             mGpuBoost.setOnPreferenceChangeListener(this);
-        } else if (performance != null) {
+        } else if (performance != null && mGpuBoost != null) {
+            performance.removePreference(mGpuBoost);
+            mGpuBoost = null;
+        }
+
+        if (performance != null && performance.getPreferenceCount() == 0) {
             getPreferenceScreen().removePreference(performance);
         }
 
@@ -212,22 +244,34 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         mChargeLimitEnable = (SwitchPreferenceCompat) findPreference(ChargeLimitSettings.KEY_ENABLE);
         mChargeLimitLevel = (ChargeLimitSeekBarPreference) findPreference(ChargeLimitSettings.KEY_LEVEL);
         if (ChargeLimitSettings.isSupported()) {
-            mChargeLimitEnable.setOnPreferenceChangeListener(this);
+            if (mChargeLimitEnable != null) {
+                mChargeLimitEnable.setPersistent(false);
+                mChargeLimitEnable.setChecked(ChargeLimitSettings.isEnabled(getContext()));
+                mChargeLimitEnable.setOnPreferenceChangeListener(this);
+            }
             if (mChargeLimitLevel != null) {
                 mChargeLimitLevel.setValue(ChargeLimitSettings.getLevel(getContext()));
                 mChargeLimitLevel.setOnPreferenceChangeListener(this);
             }
         } else if (battery != null) {
-            if (mChargeLimitEnable != null) battery.removePreference(mChargeLimitEnable);
-            if (mChargeLimitLevel != null) battery.removePreference(mChargeLimitLevel);
+            if (mChargeLimitEnable != null) {
+                battery.removePreference(mChargeLimitEnable);
+                mChargeLimitEnable = null;
+            }
+            if (mChargeLimitLevel != null) {
+                battery.removePreference(mChargeLimitLevel);
+                mChargeLimitLevel = null;
+            }
         }
 
         mFastCharge = (SwitchPreferenceCompat) findPreference(FastChargeSettings.KEY);
         if (FastChargeSettings.isSupported()) {
+            mFastCharge.setPersistent(false);
             mFastCharge.setChecked(FastChargeSettings.isEnabled(getContext()));
             mFastCharge.setOnPreferenceChangeListener(this);
         } else if (battery != null && mFastCharge != null) {
             battery.removePreference(mFastCharge);
+            mFastCharge = null;
         }
 
         if (battery != null && battery.getPreferenceCount() == 0) {
@@ -239,29 +283,35 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         mClearSpeaker = (SwitchPreferenceCompat) findPreference("clear_speaker");
         if (ClearSpeakerHelper.isSupported(getContext())) {
             if (mClearSpeaker != null) {
+                mClearSpeaker.setPersistent(false);
                 mClearSpeaker.setChecked(ClearSpeakerHelper.getInstance().isRunning());
                 mClearSpeaker.setOnPreferenceChangeListener(this);
             }
         } else if (audio != null) {
             getPreferenceScreen().removePreference(audio);
+            mClearSpeaker = null;
         }
 
         PreferenceCategory usb = (PreferenceCategory) getPreferenceScreen()
                  .findPreference("usb_category");
         mOtgSwitch = (SwitchPreferenceCompat) findPreference(OtgSettings.KEY);
         if (OtgSettings.isSupported()) {
+            mOtgSwitch.setPersistent(false);
             mOtgSwitch.setChecked(OtgSettings.isEnabled(getContext()));
             mOtgSwitch.setOnPreferenceChangeListener(this);
         } else if (usb != null && mOtgSwitch != null) {
             usb.removePreference(mOtgSwitch);
+            mOtgSwitch = null;
         }
 
         mForceFastCharge = (SwitchPreferenceCompat) findPreference(ForceFastChargeSettings.KEY);
         if (ForceFastChargeSettings.isSupported()) {
+            mForceFastCharge.setPersistent(false);
             mForceFastCharge.setChecked(ForceFastChargeSettings.isEnabled(getContext()));
             mForceFastCharge.setOnPreferenceChangeListener(this);
         } else if (usb != null && mForceFastCharge != null) {
             usb.removePreference(mForceFastCharge);
+            mForceFastCharge = null;
         }
 
         if (usb != null && usb.getPreferenceCount() == 0) {
@@ -311,9 +361,9 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         // ListPreference summaries refresh automatically via SimpleSummaryProvider
         // once the new value is applied, so no manual setSummary is needed here.
         if (GpuBoostSettings.KEY.equals(key)) {
-            GpuBoostSettings.setValue((String) newValue);
+            GpuBoostSettings.setValue(getContext(), (String) newValue);
         } else if (ChargeLimitSettings.KEY_ENABLE.equals(key)) {
-            ChargeLimitSettings.onEnableChanged(getContext(), (Boolean) newValue);
+            ChargeLimitSettings.setEnabled(getContext(), (Boolean) newValue);
         } else if (ChargeLimitSettings.KEY_LEVEL.equals(key)) {
             int value;
             if (newValue instanceof Integer) {
@@ -396,15 +446,68 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         return true;
     }
 
+    private void syncPreferenceStates(boolean includeSeekBar) {
+        final Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        if (mDcDimming != null) {
+            mDcDimming.setChecked(DcDimmingSettings.isEnabled(context));
+        }
+        if (mHbm != null) {
+            mHbm.setChecked(HbmSettings.isEnabled(context));
+        }
+        if (mSkipPcc != null) {
+            mSkipPcc.setChecked(SkipPccSettings.isEnabled(context));
+        }
+        if (mGameTouch != null) {
+            mGameTouch.setChecked(GameTouchSettings.isEnabled(context));
+        }
+        if (mEdgeMistouch != null) {
+            mEdgeMistouch.setChecked(EdgeMistouchSettings.isEnabled(context));
+        }
+        if (mDozePref != null) {
+            mDozePref.setChecked(org.aospextended.device.doze.DozeUtils.isDozeEnabled(context));
+        }
+        if (mGpuBoost != null) {
+            mGpuBoost.setValue(GpuBoostSettings.getValue(context));
+        }
+        if (mFastCharge != null) {
+            mFastCharge.setChecked(FastChargeSettings.isEnabled(context));
+        }
+        if (mChargeLimitEnable != null) {
+            mChargeLimitEnable.setChecked(ChargeLimitSettings.isEnabled(context));
+        }
+        if (includeSeekBar && mChargeLimitLevel != null) {
+            mChargeLimitLevel.setValue(ChargeLimitSettings.getLevel(context));
+        }
+        if (mClearSpeaker != null) {
+            boolean running = ClearSpeakerHelper.getInstance().isRunning();
+            mClearSpeaker.setChecked(running);
+            if (!running) {
+                mClearSpeaker.setSummary(R.string.clear_speaker_summary);
+            }
+        }
+        if (mOtgSwitch != null) {
+            mOtgSwitch.setChecked(OtgSettings.isEnabled(context));
+        }
+        if (mForceFastCharge != null) {
+            mForceFastCharge.setChecked(ForceFastChargeSettings.isEnabled(context));
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
-        if (mDozePref != null) {
-            mDozePref.setChecked(org.aospextended.device.doze.DozeUtils.isDozeEnabled(getContext()));
-        }
-        if (mHbm != null) {
-            mHbm.setChecked(HbmSettings.isEnabled(getContext()));
-        }
+        syncPreferenceStates(true);
+        mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
+        mLiveSyncHandler.postDelayed(mLiveSyncRunnable, LIVE_SYNC_INTERVAL_MS);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
     }
 
     @Override

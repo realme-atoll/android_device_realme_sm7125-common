@@ -48,7 +48,10 @@ public class OtgSettings {
         return Utils.fileWritable(NODE_OTG_SWITCH);
     }
 
-    public static boolean isEnabled(Context context) {
+    private static boolean getSavedPreference(Context context) {
+        if (context == null) {
+            return false;
+        }
         SharedPreferences prefs = Utils.getSharedPreferences(context);
         try {
             return prefs.getBoolean(KEY, false);
@@ -59,6 +62,10 @@ public class OtgSettings {
             prefs.edit().remove(KEY).putBoolean(KEY, enabled).apply();
             return enabled;
         }
+    }
+
+    public static boolean isEnabled(Context context) {
+        return Utils.readNodeBoolean(NODE_OTG_SWITCH, getSavedPreference(context));
     }
 
     public static void setEnabled(Context context, boolean enabled) {
@@ -98,7 +105,7 @@ public class OtgSettings {
         if (!isSupported()) {
             return;
         }
-        apply(context, isEnabled(context));
+        apply(context, getSavedPreference(context));
     }
 
     @Deprecated
