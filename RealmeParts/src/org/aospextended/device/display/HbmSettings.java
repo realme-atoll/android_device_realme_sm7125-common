@@ -29,7 +29,7 @@ public class HbmSettings {
     }
 
     public static boolean isEnabled(Context context) {
-        return Utils.getSharedPreferences(context).getBoolean(KEY, false);
+        return Utils.isSysfsEnabled(context, NODE, KEY, false);
     }
 
     public static void setEnabled(Context context, boolean enabled) {
@@ -46,7 +46,10 @@ public class HbmSettings {
             return;
         }
         // Always reset HBM to off on boot for panel longevity and power safety
-        Utils.writeLine(NODE, "0");
+        String current = Utils.readLine(NODE);
+        if (current == null || !"0".equals(current.trim())) {
+            Utils.writeLine(NODE, "0");
+        }
         Utils.getSharedPreferences(context).edit().putBoolean(KEY, false).apply();
     }
 }

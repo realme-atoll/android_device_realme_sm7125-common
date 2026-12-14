@@ -66,6 +66,36 @@ function blob_fixup() {
         vendor/lib/libril-qc-hal-qmi.so | vendor/lib64/libril-qc-hal-qmi.so)
             python3 "${MY_DIR}/tools/fix-ril-properties.py" "${2}"
             ;;
+        odm/etc/init/init.SN100x.nfc.rc)
+            sed -i '/^[[:blank:]]*mkdir \/data\/vendor[[:blank:]]/d' "${2}"
+            ;;
+        odm/etc/init/init.network.rc)
+            sed -i -E \
+                -e 's@^([[:blank:]]*mkdir /data/opponvitems[[:blank:]]+0771 radio radio)([[:space:]]*)$@\1 encryption=Attempt\2@' \
+                -e '/^[[:blank:]]*write \/proc\/sys\/fs\/suid_dumpable[[:space:]]/d' "${2}"
+            ;;
+        system_ext/etc/init/dpmd.rc)
+            sed -i -E \
+                -e 's@^([[:blank:]]*mkdir /data/dpm 0771 system system)([[:space:]]*)$@\1 encryption=Attempt\2@' \
+                -e 's@^service dpmd /system/system_ext/bin/dpmd$@service dpmd /system_ext/bin/dpmd@' "${2}"
+            ;;
+        vendor/etc/init/dpmQmiMgr.rc)
+            sed -i -E \
+                -e 's@^service dpmQmiMgr /system/vendor/bin/dpmQmiMgr$@service dpmQmiMgr /vendor/bin/dpmQmiMgr@' \
+                -e 's/^on property:persist\.vendor\.dpmhalservice\.enable=\*$/on property:persist.vendor.dpmhalservice.enable=1/' \
+                -e 's/^[[:blank:]]+(start|stop) dpmQmiMgr$/    \1 dpmQmiMgr/' "${2}"
+            ;;
+        vendor/etc/init/imsrcsd.rc)
+            sed -i 's/^    group radio vendor_qti_diag log inet wakelock$/    group radio diag inet log/' "${2}"
+            ;;
+        vendor/etc/init/vendor.sensors.sscrpcd.rc)
+            sed -i -E '
+                /^service vendor\.sensors[[:blank:]]/,/^[[:space:]]*$/ {
+                    /^[[:blank:]]*setenv[[:blank:]]+ADSP_LIBRARY_PATH[[:blank:]]/d
+                    /^[[:blank:]]*capabilities BLOCK_SUSPEND[[:space:]]*$/a\
+    setenv ADSP_LIBRARY_PATH ";/system/lib/rfsa/adsp;/system/vendor/lib/rfsa/adsp;/dsp;/vendor/dsp;/odm/lib/rfsa/adsp;/vendor/lib/rfsa/adsp"
+                }' "${2}"
+            ;;
         odm/lib/libgf_hal_G3.so | odm/lib64/libgf_hal_G3.so)
             sed -i 's/ro.boot.flash.locked/ro.boot.flash.fucked/g' "${2}"
             ;;

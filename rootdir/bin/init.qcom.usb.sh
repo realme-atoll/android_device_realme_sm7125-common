@@ -28,6 +28,14 @@
 #
 #
 
+if [ "$1" = "clear-extra-functions" ]; then
+    gadget=/config/usb_gadget/g1
+    [ -e "$gadget/UDC" ] || exit 0
+    IFS= read -r controller < "$gadget/UDC" || exit 1
+    [ -z "$controller" ] || exit 0
+    exec /vendor/bin/rm -f "$gadget"/configs/b.1/f[4-9]
+fi
+
 # Set platform variables
 soc_hwplatform=`cat /sys/devices/soc0/hw_platform 2> /dev/null`
 soc_machine=`cat /sys/devices/soc0/machine 2> /dev/null`

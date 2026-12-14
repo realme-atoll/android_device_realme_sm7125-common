@@ -39,11 +39,23 @@ public class GpuBoostSettings {
     }
 
     public static String getValue(Context context) {
-        return Utils.getSharedPreferences(context).getString(KEY, DEFAULT);
+        String saved = Utils.getStringPref(context, KEY, DEFAULT);
+        String live = Utils.readNodeValue(NODE, saved);
+        if ("0".equals(live) || "1".equals(live) || "2".equals(live) || "3".equals(live)) {
+            return live;
+        }
+        return saved;
     }
 
     public static void setValue(String value) {
         Utils.writeLine(NODE, value);
+    }
+
+    public static void setValue(Context context, String value) {
+        setValue(value);
+        if (context != null) {
+            Utils.getSharedPreferences(context).edit().putString(KEY, value).apply();
+        }
     }
 
     /** Re-apply the saved level to the kernel node (called on boot). */
@@ -51,6 +63,6 @@ public class GpuBoostSettings {
         if (!isSupported()) {
             return;
         }
-        setValue(getValue(context));
+        setValue(Utils.getStringPref(context, KEY, DEFAULT));
     }
 }

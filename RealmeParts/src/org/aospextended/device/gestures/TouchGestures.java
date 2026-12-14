@@ -21,6 +21,7 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.core.view.MenuProvider;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -28,6 +29,8 @@ import android.content.res.Resources;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -105,6 +108,18 @@ public class TouchGestures extends SettingsBasePreferenceFragment implements
 
     private String[] mActionEntries;
     private String[] mActionValues;
+    private static final long LIVE_SYNC_INTERVAL_MS = 1000L;
+    private final Handler mLiveSyncHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mLiveSyncRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isResumed()) {
+                return;
+            }
+            syncToggleStates();
+            mLiveSyncHandler.postDelayed(this, LIVE_SYNC_INTERVAL_MS);
+        }
+    };
 
     @Override
     public void onCreatePreferences(Bundle bundle, String s) {
@@ -133,6 +148,14 @@ public class TouchGestures extends SettingsBasePreferenceFragment implements
 
     public static boolean isSupported(String filepath) {
         return Utils.fileWritable(filepath);
+    }
+
+    public static boolean isDt2wEnabled(Context context) {
+        return Utils.isSysfsEnabled(context, DT2W_PATH, PREF_DT2W_ENABLE, true);
+    }
+
+    public static boolean isGesturesEnabled(Context context) {
+        return Utils.isSysfsEnabled(context, GESTURE_PATH, PREF_GESTURE_ENABLE, true);
     }
 
     public static void enableGestures(boolean enable) {
@@ -209,14 +232,12 @@ public class TouchGestures extends SettingsBasePreferenceFragment implements
         setPref(mGestureSwipeRight, mPrefs.getString(PREF_GESTURE_SWIPE_RIGHT,
                 Action.ACTION_MEDIA_NEXT));
 
-        boolean enableDt2w =
-                mPrefs.getBoolean(PREF_DT2W_ENABLE, true);
-        mEnableDt2w.setChecked(enableDt2w);
+        mEnableDt2w.setPersistent(false);
+        mEnableDt2w.setChecked(isDt2wEnabled(getActivity()));
         mEnableDt2w.setOnPreferenceChangeListener(this);
 
-        boolean enableGestures =
-                mPrefs.getBoolean(PREF_GESTURE_ENABLE, true);
-        mEnableGestures.setChecked(enableGestures);
+        mEnableGestures.setPersistent(false);
+        mEnableGestures.setChecked(isGesturesEnabled(getActivity()));
         mEnableGestures.setOnPreferenceChangeListener(this);
 
         if (!isSupported(DT2W_PATH)) {
@@ -370,9 +391,34 @@ public class TouchGestures extends SettingsBasePreferenceFragment implements
         initPrefs();
     }
 
+    private void syncToggleStates() {
+        final Context context = getActivity();
+        if (context == null) {
+            return;
+        }
+        if (mEnableDt2w != null && isSupported(DT2W_PATH)) {
+            mEnableDt2w.setChecked(isDt2wEnabled(context));
+        }
+        if (mEnableGestures != null && isSupported(GESTURE_PATH)) {
+            mEnableGestures.setChecked(isGesturesEnabled(context));
+        }
+        if (mHapticFeedback != null && mPrefs != null) {
+            mHapticFeedback.setChecked(mPrefs.getInt(Utils.TOUCHSCREEN_GESTURE_HAPTIC_FEEDBACK, 1) != 0);
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        syncToggleStates();
+        mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
+        mLiveSyncHandler.postDelayed(mLiveSyncRunnable, LIVE_SYNC_INTERVAL_MS);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
     }
 
     @Override

@@ -41,7 +41,7 @@ public class ForceFastChargeSettings {
     }
 
     public static boolean isEnabled(Context context) {
-        return Utils.getSharedPreferences(context).getBoolean(KEY, true);
+        return Utils.isSysfsEnabled(context, getNode(), KEY, true);
     }
 
     public static void setEnabled(boolean enabled) {
@@ -55,6 +55,6 @@ public class ForceFastChargeSettings {
         if (!isSupported()) {
             return;
         }
-        setEnabled(isEnabled(context));
+        setEnabled(Utils.getBooleanPref(context, KEY, true));
     }
 }

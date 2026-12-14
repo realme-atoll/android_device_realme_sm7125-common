@@ -29,7 +29,7 @@ public class EdgeMistouchSettings {
     }
 
     public static boolean isEnabled(Context context) {
-        return Utils.getSharedPreferences(context).getBoolean(KEY, false);
+        return Utils.isSysfsEnabled(context, NODE, KEY, false);
     }
 
     public static void setEnabled(boolean enabled) {
@@ -40,7 +40,7 @@ public class EdgeMistouchSettings {
         if (!isSupported()) {
             return;
         }
-        if (isEnabled(context)) {
+        if (Utils.getBooleanPref(context, KEY, false)) {
             setEnabled(true);
         }
     }

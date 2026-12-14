@@ -71,6 +71,12 @@
             android:entryValues="@array/gpu_boost_values"
             android:defaultValue="2" />
 
+        <SwitchPreferenceCompat
+            android:key="window_blur_enable"
+            android:title="@string/window_blur_title"
+            android:summary="@string/window_blur_summary"
+            android:defaultValue="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory
