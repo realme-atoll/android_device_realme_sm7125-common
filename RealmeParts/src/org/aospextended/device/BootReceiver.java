@@ -37,6 +37,7 @@ import org.aospextended.device.display.AutoBrightnessService;
 import org.aospextended.device.display.DcDimmingSettings;
 import org.aospextended.device.display.HbmSettings;
 import org.aospextended.device.display.SkipPccSettings;
+import org.aospextended.device.display.WindowBlurSettings;
 import org.aospextended.device.touch.GameTouchSettings;
 import org.aospextended.device.touch.EdgeMistouchSettings;
 import org.aospextended.device.otg.OtgSettings;
@@ -64,6 +65,7 @@ public class BootReceiver extends BroadcastReceiver {
             EdgeMistouchSettings.restore(context);
             OtgSettings.restore(context);
             AutoBrightnessService.start(context);
+            WindowBlurSettings.applyDefaultOnBoot(context);
         }
 
         DozeUtils.checkDozeService(context);

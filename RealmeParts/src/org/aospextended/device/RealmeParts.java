@@ -19,9 +19,11 @@ package org.aospextended.device;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.database.ContentObserver;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import com.android.settingslib.PrimarySwitchPreference;
 import com.android.settingslib.widget.SettingsBasePreferenceFragment;
 import android.text.SpannableString;
@@ -48,6 +50,7 @@ import org.aospextended.device.battery.ForceFastChargeSettings;
 import org.aospextended.device.display.DcDimmingSettings;
 import org.aospextended.device.display.HbmSettings;
 import org.aospextended.device.display.SkipPccSettings;
+import org.aospextended.device.display.WindowBlurSettings;
 import org.aospextended.device.touch.GameTouchSettings;
 import org.aospextended.device.touch.EdgeMistouchSettings;
 import org.aospextended.device.speaker.ClearSpeakerHelper;
@@ -80,8 +83,10 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
     private SwitchPreferenceCompat mClearSpeaker;
     private SwitchPreferenceCompat mOtgSwitch;
     private SwitchPreferenceCompat mSkipPcc;
+    private SwitchPreferenceCompat mWindowBlur;
     private SwitchPreferenceCompat mFastCharge;
     private SwitchPreferenceCompat mForceFastCharge;
+    private boolean mBlurObserverRegistered;
     private static final long LIVE_SYNC_INTERVAL_MS = 1000L;
     private final Handler mLiveSyncHandler = new Handler(Looper.getMainLooper());
     private final Runnable mLiveSyncRunnable = new Runnable() {
@@ -92,6 +97,16 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
             }
             syncPreferenceStates(false);
             mLiveSyncHandler.postDelayed(this, LIVE_SYNC_INTERVAL_MS);
+        }
+    };
+
+    private final ContentObserver mBlurObserver = new ContentObserver(
+            new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+            if (mWindowBlur != null && isAdded()) {
+                mWindowBlur.setChecked(WindowBlurSettings.isEnabled(getContext()));
+            }
         }
     };
 
@@ -233,6 +248,16 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         } else if (performance != null && mGpuBoost != null) {
             performance.removePreference(mGpuBoost);
             mGpuBoost = null;
+        }
+
+        mWindowBlur = (SwitchPreferenceCompat) findPreference(WindowBlurSettings.KEY);
+        if (mWindowBlur != null && WindowBlurSettings.isSupported()) {
+            mWindowBlur.setPersistent(false);
+            mWindowBlur.setChecked(WindowBlurSettings.isEnabled(getContext()));
+            mWindowBlur.setOnPreferenceChangeListener(this);
+        } else if (performance != null && mWindowBlur != null) {
+            performance.removePreference(mWindowBlur);
+            mWindowBlur = null;
         }
 
         if (performance != null && performance.getPreferenceCount() == 0) {
@@ -401,6 +426,8 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
             SkipPccSettings.setEnabled(enabled);
             Utils.getSharedPreferences(getContext()).edit()
                     .putBoolean(SkipPccSettings.KEY, enabled).apply();
+        } else if (WindowBlurSettings.KEY.equals(key)) {
+            return WindowBlurSettings.setEnabled(getContext(), (Boolean) newValue);
         } else if (FastChargeSettings.KEY.equals(key)) {
             boolean enabled = (Boolean) newValue;
             FastChargeSettings.setEnabled(enabled);
@@ -472,6 +499,9 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         if (mGpuBoost != null) {
             mGpuBoost.setValue(GpuBoostSettings.getValue(context));
         }
+        if (mWindowBlur != null && WindowBlurSettings.isSupported()) {
+            mWindowBlur.setChecked(WindowBlurSettings.isEnabled(context));
+        }
         if (mFastCharge != null) {
             mFastCharge.setChecked(FastChargeSettings.isEnabled(context));
         }
@@ -502,12 +532,24 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
         syncPreferenceStates(true);
         mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
         mLiveSyncHandler.postDelayed(mLiveSyncRunnable, LIVE_SYNC_INTERVAL_MS);
+        if (mWindowBlur != null && WindowBlurSettings.isSupported() && getContext() != null) {
+            if (!mBlurObserverRegistered) {
+                getContext().getContentResolver().registerContentObserver(
+                        Settings.Global.getUriFor(Settings.Global.DISABLE_WINDOW_BLURS),
+                        false, mBlurObserver);
+                mBlurObserverRegistered = true;
+            }
+        }
     }
 
     @Override
     public void onPause() {
         super.onPause();
         mLiveSyncHandler.removeCallbacks(mLiveSyncRunnable);
+        if (mBlurObserverRegistered && getContext() != null) {
+            getContext().getContentResolver().unregisterContentObserver(mBlurObserver);
+            mBlurObserverRegistered = false;
+        }
     }
 
     @Override
