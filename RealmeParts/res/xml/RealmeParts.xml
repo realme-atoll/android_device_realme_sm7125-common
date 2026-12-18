@@ -126,6 +126,7 @@
 
         <SwitchPreferenceCompat
             android:key="otg_mode"
+            android:persistent="false"
             android:title="@string/otg_mode_title"
             android:summary="@string/otg_mode_summary"
             android:defaultValue="false" />

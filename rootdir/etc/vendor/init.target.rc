@@ -207,7 +207,6 @@ on property:sys.boot_completed=1
     setprop vendor.usb.dpl.inst.name "dpl"
     setprop vendor.usb.qdss.inst.name "qdss"
     setprop sys.usb.configfs 1
-    write /sys/class/power_supply/usb/otg_switch 1
 
 #start camera server as daemon
 #service qcamerasvr /system/bin/mm-qcamera-daemon

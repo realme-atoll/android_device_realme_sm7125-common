@@ -321,7 +321,6 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
                  .findPreference("usb_category");
         mOtgSwitch = (SwitchPreferenceCompat) findPreference(OtgSettings.KEY);
         if (OtgSettings.isSupported()) {
-            mOtgSwitch.setPersistent(false);
             mOtgSwitch.setChecked(OtgSettings.isEnabled(getContext()));
             mOtgSwitch.setOnPreferenceChangeListener(this);
         } else if (usb != null && mOtgSwitch != null) {
@@ -439,8 +438,7 @@ public class RealmeParts extends SettingsBasePreferenceFragment implements
             Utils.getSharedPreferences(getContext()).edit()
                     .putBoolean(ForceFastChargeSettings.KEY, enabled).apply();
         } else if (OtgSettings.KEY.equals(key)) {
-            boolean enabled = (Boolean) newValue;
-            OtgSettings.setEnabled(getContext(), enabled);
+            return OtgSettings.setEnabled(getContext(), (Boolean) newValue);
         } else if ("clear_speaker".equals(key)) {
 
             boolean enable = (Boolean) newValue;
