@@ -1,0 +1,18 @@
+//
+// SPDX-License-Identifier: Apache-2.0
+//
+
+cc_library_shared {
+    name: "camera.realme_sm7125",
+    vendor: true,
+    relative_install_path: "hw",
+    compile_multilib: "64",
+    srcs: ["CameraModule.cpp"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: [
+        "libcamera_metadata",
+        "libcutils",
+        "libdl",
+        "liblog",
+    ],
+}

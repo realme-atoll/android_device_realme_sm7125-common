@@ -38,7 +38,9 @@ vendor.audio.enable.mirrorlink=false
 vendor.audio.feature.a2dp_offload.enable=false
 vendor.audio.feature.afe_proxy.enable=true
 vendor.audio.feature.anc_headset.enable=true
-vendor.audio.feature.battery_listener.enable=true
+# The stock listener assumes HIDL IHealth 2.0 and joins an unstarted
+# thread at shutdown when only the AIDL health service is available.
+vendor.audio.feature.battery_listener.enable=false
 vendor.audio.feature.compr_cap.enable=false
 vendor.audio.feature.compress_in.enable=true
 vendor.audio.feature.compress_meta_data.enable=true
@@ -98,10 +100,10 @@ ro.vendor.bluetooth.wipower=false
 vendor.qcom.bluetooth.soc=cherokee
 
 # Camera
+ro.hardware.camera=realme_sm7125
 camera.disable_zsl_mode=1
 persist.vendor.camera.eis.enable=1
 persist.vendor.camera.is_type=2
-persist.vendor.camera.mode.select=1
 vendor.camera.videousecase=1
 vendor.debug.camera.videousecase=1
 
