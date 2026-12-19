@@ -92,8 +92,9 @@ Metadata publicCharacteristics(const camera_metadata_t* source, int id) {
     // Preserve the HAL's range table. Add a fixed 24 fps range when an existing
     // range spans 24 fps, and a fixed 60 fps range on sensors that support
     // 120 fps so CameraX/Aperture exposes normal 24/30/60 video recording.
-    // Also expose fixed high-speed FPS as a normal AE range so any app can
-    // request 120 fps video without app modification or constrained sessions.
+    // Keep 120/240 fps in the constrained high-speed table only. They are
+    // high-speed sensor modes and must not be advertised as ordinary
+    // continuous preview/video ranges.
     camera_metadata_ro_entry_t ranges{};
     std::vector<int32_t> rates;
     bool changeRates = false;
@@ -111,10 +112,6 @@ Metadata publicCharacteristics(const camera_metadata_t* source, int id) {
         }
         if (supportsFilm && !fixedFilm) rates.insert(rates.end(), {kFilmFps, kFilmFps});
         if (fast && !fixedVideo) rates.insert(rates.end(), {kVideoFps, kVideoFps});
-        // Expose fixed high-speed FPS as a normal AE range so any Camera2/CameraX
-        // app (including stock Aperture and Play Store apps) can request high FPS
-        // video without using constrained high-speed sessions or modifying app code.
-        if (fast) rates.insert(rates.end(), {kHighSpeedFps, kHighSpeedFps});
         changeRates = rates.size() != ranges.count;
     }
     const bool changeCaps = caps.size() != entry.count;
