@@ -17,12 +17,11 @@ ro.camera.relight.enable=0
 ro.camera.attr.detect.enable=1
 ro.camera.notify_nfc=1
 ro.camera.temperature.limit=470
+ro.camerax.extensions.enabled=true
 persist.vendor.camera.light_ae.enable=1
 persist.vendor.camera.oissr.debug=1
 vendor.debug.camera.eisv2enable=1
 vendor.debug.camera.eisv3enable=1
-# Allow aux cameras
-persist.vendor.camera.expose.aux=1
 
 # CNE
 persist.vendor.cne.feature=1
