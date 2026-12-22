@@ -8,6 +8,7 @@
 
     <uses-permission android:name="android.permission.INJECT_EVENTS"/>
     <uses-permission android:name="android.permission.DEVICE_POWER" />
+    <uses-permission android:name="android.permission.MANAGE_USB" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
@@ -73,11 +74,7 @@
         <activity
             android:name=".gestures.TouchGesturesActivity"
             android:label="@string/screen_off_gestures"
-            android:exported="true">
-          <intent-filter>
-                <action android:name="com.android.settings.action.EXTRA_SETTINGS" />
-          </intent-filter>
-        </activity>
+            android:exported="true" />
 
         <receiver android:name=".BootReceiver"
                   android:exported="true" >

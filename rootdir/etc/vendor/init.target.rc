@@ -85,6 +85,8 @@ on fs
     chmod 0771 /mnt/vendor/persist
     restorecon_recursive /mnt/vendor/persist
     mkdir /mnt/vendor/persist/data 0700 system system
+    mkdir /mnt/vendor/persist/data/pfm 0700 system system
+    mkdir /mnt/vendor/persist/data/pfm/licenses 0775 system system
 #ifdef VENDOR_EDIT
 #Qiao.Hu@BSP.CHG.basic, 2019/04/03, Add for save capacity
     mkdir /mnt/vendor/persist/bms 0700 root system
@@ -110,7 +112,6 @@ on late-fs
     mount_all --late
 
 on post-fs-data
-    mkdir /data/tombstones 0771 system system
     #ifdef OPLUS_FEATURE_DOLBY
     #LinJunqian@MULTIMEDIA.AUDIOSERVER.EFFECT, 2019/09/18, add for dolby
     mkdir /data/vendor/dolby 0770 media media
@@ -206,7 +207,6 @@ on property:sys.boot_completed=1
     setprop vendor.usb.dpl.inst.name "dpl"
     setprop vendor.usb.qdss.inst.name "qdss"
     setprop sys.usb.configfs 1
-    write /sys/class/power_supply/usb/otg_switch 1
 
 #start camera server as daemon
 #service qcamerasvr /system/bin/mm-qcamera-daemon
@@ -267,11 +267,6 @@ on property:vendor.display.lcd_density=160
 #
 #on property:persist.usb.chgdisabled=0
 #    write /sys/class/power_supply/battery/charging_enabled 1
-
-service spdaemon /vendor/bin/spdaemon
-    class core
-    user system
-    group system
 
 #service qosmgrd /system/bin/qosmgr /system/etc/qosmgr_rules.xml
 #   user system
@@ -411,11 +406,6 @@ service spdaemon /vendor/bin/spdaemon
 #   user root
 #   group gps system qcom_diag diag log inet net_raw
 #   disabled
-
-service vendor.imsrcsservice /system/vendor/bin/imsrcsd
-    class main
-    user radio
-    group radio diag inet log
 
 on property:vendor.ims.QMI_DAEMON_STATUS=1
     start vendor.imsdatadaemon

@@ -40,6 +40,7 @@ public class AutoBrightnessService extends Service {
     private static final boolean DEBUG = Utils.DEBUG;
 
     private ContentObserver mBrightnessModeObserver;
+    private int mLastMode;
     private boolean mRegistered = false;
 
     public static void start(Context context) {
@@ -94,19 +95,13 @@ public class AutoBrightnessService extends Service {
         }
 
         mBrightnessModeObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
-            private int mLastMode = -1;
-
             @Override
             public void onChange(boolean selfChange, Uri uri) {
-                int mode = Settings.System.getIntForUser(
-                        getContentResolver(),
-                        Settings.System.SCREEN_BRIGHTNESS_MODE,
-                        Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
-                        UserHandle.USER_CURRENT);
+                int mode = readBrightnessMode();
 
                 if (DEBUG) Log.d(TAG, "Brightness mode changed: " + mode + " (previous: " + mLastMode + ")");
 
-                if (mLastMode != -1 && mLastMode != mode) {
+                if (mLastMode != mode) {
                     if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
                         // User toggled auto-brightness ON: reset manual override and short-term model
                         resetAutoBrightness();
@@ -120,6 +115,8 @@ public class AutoBrightnessService extends Service {
         };
 
         try {
+            // The first notification can be a real toggle after a sticky restart.
+            mLastMode = readBrightnessMode();
             getContentResolver().registerContentObserver(
                     Settings.System.getUriFor(Settings.System.SCREEN_BRIGHTNESS_MODE),
                     false,
@@ -130,6 +127,14 @@ public class AutoBrightnessService extends Service {
         } catch (Exception e) {
             Log.e(TAG, "Failed to register brightness mode observer", e);
         }
+    }
+
+    private int readBrightnessMode() {
+        return Settings.System.getIntForUser(
+                getContentResolver(),
+                Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+                UserHandle.USER_CURRENT);
     }
 
     private void unregisterBrightnessModeObserver() {

@@ -1,0 +1,2 @@
+vendor_internal_prop(vendor_dpmhalservice_prop)
+get_prop(vendor_hal_dpmQmiMgr, vendor_dpmhalservice_prop)

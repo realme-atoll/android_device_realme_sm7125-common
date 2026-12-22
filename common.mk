@@ -24,8 +24,8 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 # Setup dalvik vm configs
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
-# Add common definitions for Qualcomm
-$(call inherit-product, hardware/qcom-caf/common/common.mk)
+# Include QCOM-CAF common product definitions when present (AOSPA uses device/qcom/common instead).
+$(call inherit-product-if-exists, hardware/qcom-caf/common/common.mk)
 
 # speaker layout channel mask
 $(call soong_config_set_bool,android_hardware_audio,skip_speaker_layout_channel_mask_field,true)
@@ -81,9 +81,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(LOCAL_PATH)/audio/vendor/,$(TARGET_COPY_OUT_VENDOR)/etc)
 
-# RealmeParts is installed as a system privileged app and requests this permission.
-PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/configs/permissions/permissions-sm7125.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/permissions-sm7125.xml
+# Device permission XMLs
+PRODUCT_PACKAGES += \
+    privapp-permissions_org.aospextended.device.xml \
+    default-permissions_com.android.dialer.xml
 
 # Bluetooth
 PRODUCT_PACKAGES += \
@@ -114,9 +115,13 @@ TARGET_SUPPORTS_OMX_SERVICE := false
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl \
     android.hardware.camera.provider@2.4-service_64 \
-    libcamera_metadata_shim
+    CameraExtensionsProxy \
+    camera.extensions.realme_sm7125 \
+    camera.realme_sm7125
 
+# CamX must size its JPEG buffers before the module receives capture requests.
 PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/configs/camera/camxoverridesettings.txt:$(TARGET_COPY_OUT_VENDOR)/etc/camera/camxoverridesettings.txt \
     frameworks/native/data/etc/android.hardware.camera.flash-autofocus.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.flash-autofocus.xml \
     frameworks/native/data/etc/android.hardware.camera.front.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.front.xml \
     frameworks/native/data/etc/android.hardware.camera.full.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.full.xml \
@@ -217,7 +222,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml
 
 # Health 
-$(call inherit-product, vendor/qcom/opensource/healthd-ext/health-vendor-product.mk)
+$(call inherit-product-if-exists, vendor/qcom/opensource/healthd-ext/health-vendor-product.mk)
 
 # HIDL
 PRODUCT_PACKAGES += \
@@ -369,8 +374,12 @@ PRODUCT_COPY_FILES += \
 
 # Overlays
 DEVICE_PACKAGE_OVERLAYS += \
-    $(LOCAL_PATH)/overlay \
+    $(LOCAL_PATH)/overlay
+
+ifneq ($(wildcard lineage-sdk/Android.bp),)
+DEVICE_PACKAGE_OVERLAYS += \
     $(LOCAL_PATH)/overlay-lineage
+endif
 
 # Perf
 PRODUCT_PACKAGES += \
@@ -382,9 +391,17 @@ PRODUCT_COPY_FILES += \
 
 # Power
 PRODUCT_PACKAGES += \
-    android.hardware.power-service.lineage-libperfmgr \
-    android.hardware.power@1.2.vendor \
-    libqti-perfd-client
+    android.hardware.power@1.2.vendor
+
+ifneq ($(wildcard hardware/lineage/interfaces/power-libperfmgr),)
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.lineage-libperfmgr
+endif
+
+# QCOM-CAF provides this client library when present (AOSPA uses its proprietary copy).
+ifneq ($(wildcard hardware/qcom-caf/common/libqti-perfd-client),)
+PRODUCT_PACKAGES += libqti-perfd-client
+endif
 
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json \
@@ -448,11 +465,18 @@ PRODUCT_DISABLE_SCUDO := true
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
     kernel/realme/sm7125 \
+    hardware/oplus
+
+ifneq ($(wildcard hardware/lineage/interfaces/power-libperfmgr),)
+PRODUCT_SOONG_NAMESPACES += \
     hardware/google/interfaces \
     hardware/google/pixel/power-libperfmgr \
-    hardware/lineage/interfaces/power-libperfmgr \
-    hardware/oplus \
-    hardware/qcom-caf/common/libqti-perfd-client
+    hardware/lineage/interfaces/power-libperfmgr
+endif
+
+ifneq ($(wildcard hardware/qcom-caf/common/libqti-perfd-client),)
+PRODUCT_SOONG_NAMESPACES += hardware/qcom-caf/common/libqti-perfd-client
+endif
 
 
 # Speed profile services and wifi-service to reduce RAM and storage

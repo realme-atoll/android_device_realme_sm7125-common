@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: Apache-2.0
+
+// Both CameraExtensionsProxy and older CameraX clients load this optional
+// library into their own process. Keep it free of bundled app dependencies.
+// The interfaces mirror AndroidX camera-extensions-stub's Basic Extender API.
+// The stub library itself contains throwing implementations, so only the
+// interfaces and our concrete entry points belong on the shared class path.
+java_library {
+    name: "camera.extensions.realme_sm7125",
+    stem: "androidx.camera.extensions.impl",
+    system_ext_specific: true,
+    installable: true,
+    sdk_version: "current",
+    srcs: ["src/**/*.java"],
+    required: ["sm7125-camera-extensions.xml"],
+}
+
+prebuilt_etc {
+    name: "sm7125-camera-extensions.xml",
+    src: "camera-extensions.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+}

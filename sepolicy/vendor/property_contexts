@@ -12,3 +12,6 @@ ro.vendor.bluetooth.lea.*               u:object_r:vendor_bluetooth_prop:s0
 
 # Camera
 persist.vendor.camera.gyro.disable      u:object_r:vendor_camera_prop:s0
+
+# DPM helper service enable switch
+persist.vendor.dpmhalservice.enable u:object_r:vendor_dpmhalservice_prop:s0 exact enum 0 1

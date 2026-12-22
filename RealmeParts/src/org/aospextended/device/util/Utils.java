@@ -213,4 +213,59 @@ public class Utils {
 
         return true;
     }
+
+    /**
+     * Reads a sysfs/procfs node as a boolean. Treats any non-zero integer token
+     * (including space-separated multi-value nodes like dimlayer_bl_en) as true.
+     */
+    public static boolean readNodeBoolean(String fileName, boolean defValue) {
+        String line = readLine(fileName);
+        if (line == null) {
+            return defValue;
+        }
+        String trimmed = line.trim();
+        if (trimmed.isEmpty()) {
+            return defValue;
+        }
+        try {
+            for (String part : trimmed.split("\\s+")) {
+                if (Integer.parseInt(part) != 0) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (NumberFormatException e) {
+            return defValue;
+        }
+    }
+
+    /**
+     * Reads a trimmed single-line value from a sysfs/procfs node, or returns defValue.
+     */
+    public static String readNodeValue(String fileName, String defValue) {
+        String line = readLine(fileName);
+        if (line == null) {
+            return defValue;
+        }
+        String trimmed = line.trim();
+        return trimmed.isEmpty() ? defValue : trimmed;
+    }
+
+    public static boolean getBooleanPref(Context context, String key, boolean defValue) {
+        return context != null
+                ? getSharedPreferences(context).getBoolean(key, defValue)
+                : defValue;
+    }
+
+    public static String getStringPref(Context context, String key, String defValue) {
+        return context != null
+                ? getSharedPreferences(context).getString(key, defValue)
+                : defValue;
+    }
+
+    public static boolean isSysfsEnabled(
+            Context context, String node, String key, boolean defValue) {
+        boolean saved = getBooleanPref(context, key, defValue);
+        return node != null ? readNodeBoolean(node, saved) : saved;
+    }
 }

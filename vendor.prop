@@ -38,7 +38,9 @@ vendor.audio.enable.mirrorlink=false
 vendor.audio.feature.a2dp_offload.enable=false
 vendor.audio.feature.afe_proxy.enable=true
 vendor.audio.feature.anc_headset.enable=true
-vendor.audio.feature.battery_listener.enable=true
+# The stock listener assumes HIDL IHealth 2.0 and joins an unstarted
+# thread at shutdown when only the AIDL health service is available.
+vendor.audio.feature.battery_listener.enable=false
 vendor.audio.feature.compr_cap.enable=false
 vendor.audio.feature.compress_in.enable=true
 vendor.audio.feature.compress_meta_data.enable=true
@@ -98,10 +100,10 @@ ro.vendor.bluetooth.wipower=false
 vendor.qcom.bluetooth.soc=cherokee
 
 # Camera
+ro.hardware.camera=realme_sm7125
 camera.disable_zsl_mode=1
 persist.vendor.camera.eis.enable=1
 persist.vendor.camera.is_type=2
-persist.vendor.camera.mode.select=1
 vendor.camera.videousecase=1
 vendor.debug.camera.videousecase=1
 
@@ -169,6 +171,10 @@ ro.vendor.qti.cgroup_follow.enable=true
 persist.vendor.qti.inputopts.enable=true
 persist.vendor.qti.inputopts.movetouchslop=0.6
 
+# DPM
+persist.vendor.dpm.feature=1
+persist.vendor.dpmhalservice.enable=1
+
 # FM
 vendor.hw.fm.init=0
 
@@ -191,6 +197,7 @@ ro.hardware.nfc_nci=nqx.default
 vendor.power.pasr.enabled=true
 
 # Perf
+ro.vendor.extension_library=libqti-perfd-client.so
 vendor.perf.framepacing.enable=1
 
 # Radio
@@ -220,7 +227,6 @@ persist.vendor.radio.enable_temp_dds=true
 persist.vendor.radio.data_ltd_sys_ind=1
 persist.vendor.radio.calls.on.ims=1
 persist.vendor.radio.videopause.mode=1
-persist.radio.videopause.mode=1
 
 # Seamless transfer
 sys.fflag.override.settings_seamless_transfer=true

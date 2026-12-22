@@ -44,8 +44,7 @@ public class TouchGesturesTileService extends TileService {
     }
 
     private boolean isGesturesEnabled() {
-        return Utils.getSharedPreferences(this)
-                .getBoolean(TouchGestures.PREF_GESTURE_ENABLE, true);
+        return TouchGestures.isGesturesEnabled(this);
     }
 
     private void updateTileState() {

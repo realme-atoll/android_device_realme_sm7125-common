@@ -45,4 +45,6 @@ else
 	done
 fi
 
-setprop persist.vendor.hvdcp_opti.start 1
+# Realme/Oppo SM7125 (atoll) uses VOOC/SuperDart, not Qualcomm HVDCP.
+# Starting vendor.hvdcp_opti causes continuous NETLINK/eventpoll/CHG_PLCY wakeups.
+setprop persist.vendor.hvdcp_opti.start 2
