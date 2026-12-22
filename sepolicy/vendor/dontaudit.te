@@ -42,9 +42,3 @@ dontaudit kernel self:qipcrtr_socket create;
 dontaudit kernel proc:file read;
 dontaudit hal_bluetooth_default vendor_ramdump_vendor_data_file:dir read;
 dontaudit { hal_fingerprint_default rild } default_prop:property_service set;
-dontaudit {
-  hal_audio_default
-  hal_power_default
-  vendor_hal_gnss_qti
-  vendor_location
-} cgroup_v2:file { read open getattr };
