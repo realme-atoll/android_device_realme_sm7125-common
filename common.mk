@@ -399,7 +399,7 @@ PRODUCT_PACKAGES += \
 
 # Sensors
 PRODUCT_PACKAGES += \
-    android.hardware.sensors-service.multihal \
+    android.hardware.sensors@2.0-service.multihal \
     sensors.realme_sm7125
     
 PRODUCT_COPY_FILES += \
