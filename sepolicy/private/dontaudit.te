@@ -1,2 +1,1 @@
-# art_exec probes cgroup.subtree_control when spawning dex2oat
-dontaudit artd cgroup_v2:file { read open getattr };
+# art_exec probes cgroup.subtree_control when spawning dex2oat (Android 12+)

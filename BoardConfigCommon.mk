@@ -26,13 +26,10 @@ DEXPREOPT_GENERATE_APEX_IMAGE := true
 # Build
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ENFORCE_SYSPROP_OWNER := true
-BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
-BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE := true
-BUILD_BROKEN_INCORRECT_PARTITION_IMAGES := true
 
 # Architecture
 TARGET_ARCH := arm64
-TARGET_ARCH_VARIANT := armv8-2a-dotprod
+TARGET_ARCH_VARIANT := armv8-2a
 TARGET_CPU_ABI := arm64-v8a
 TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := cortex-a76
@@ -83,15 +80,13 @@ TARGET_SCREEN_DENSITY := 440
 TARGET_USES_HWC2 := true
 TARGET_USES_DRM_PP := true
 TARGET_USES_FOD_ZPOS := true
-ifeq ($(TARGET_USES_FOD_ZPOS),true)
-$(call soong_config_set,qtidisplay,udfps,true)
-endif
 BOARD_USES_ADRENO := true
 TARGET_HAS_HDR_DISPLAY := true
 TARGET_HAS_WIDE_COLOR_DISPLAY := true
+# Skip vendor/lineage bootanimation.tar extraction (toybox 0.8.3 tar segfaults on glibc 2.35)
+TARGET_BOOTANIMATION := $(COMMON_PATH)/bootanimation/bootanimation.zip
 
 # Disable sparse on all filesystem images
-TARGET_USERIMAGES_SPARSE_EROFS_DISABLED := true
 TARGET_USERIMAGES_SPARSE_EXT_DISABLED := true
 TARGET_USERIMAGES_SPARSE_F2FS_DISABLED := true
 
@@ -121,6 +116,9 @@ endif
 
 ODM_MANIFEST_SKUS := nfc
 ODM_MANIFEST_NFC_FILES := $(COMMON_PATH)/manifest_nfc.xml
+
+# Init
+TARGET_INIT_VENDOR_LIB := //$(COMMON_PATH):libinit_realme_sm7125
 
 # HWUI
 TARGET_USES_VULKAN := false
@@ -166,6 +164,7 @@ BOARD_KERNEL_CMDLINE += swiotlb=1
 BOARD_KERNEL_CMDLINE += video=vfb:640x400,bpp=32,memsize=3072000
 BOARD_KERNEL_CMDLINE += kpti=off
 BOARD_KERNEL_CMDLINE += irqaffinity=0-3
+BOARD_KERNEL_CMDLINE += apparmor=1 security=apparmor
 
 
 # Core Partitions
@@ -280,3 +279,9 @@ WPA_SUPPLICANT_VERSION := VER_0_8_X
 
 # Inherit proprietary blobs
 -include vendor/realme/sm7125-common/BoardConfigVendor.mk
+
+# Ensure Lineage kernel/Soong/sepolicy board config is loaded for halium_* lunch targets
+ifeq ($(LINEAGE_BUILD),)
+include vendor/lineage/config/BoardConfigLineage.mk
+-include device/lineage/sepolicy/common/sepolicy.mk
+endif

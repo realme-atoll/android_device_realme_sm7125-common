@@ -7,7 +7,7 @@
 LOCAL_PATH := $(call my-dir)
 
 ifneq ($(filter sm7125 RMX2061 RMX2170 RMX3081,$(TARGET_DEVICE)),)
-include $(call all-makefiles-under,$(LOCAL_PATH))
+include $(filter-out $(LOCAL_PATH)/RealmeParts/Android.mk $(LOCAL_PATH)/removePackages/Android.mk,$(call all-makefiles-under,$(LOCAL_PATH)))
 
 include $(CLEAR_VARS)
 
@@ -50,5 +50,23 @@ $(EGL_64_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
 	$(hide) ln -sf egl/$(notdir $@) $@
 
 ALL_DEFAULT_INSTALLED_MODULES += $(EGL_32_SYMLINKS) $(EGL_64_SYMLINKS)
+
+WIFI_FIRMWARE_SYMLINKS := \
+	$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/wlan_mac.bin \
+	$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini
+
+$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/wlan_mac.bin: $(LOCAL_INSTALLED_MODULE)
+	@echo "WiFi firmware link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /mnt/vendor/persist/wlan_mac.bin $@
+
+$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini: $(LOCAL_INSTALLED_MODULE)
+	@echo "WiFi firmware link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /vendor/etc/wifi/WCNSS_qcom_cfg.ini $@
+
+ALL_DEFAULT_INSTALLED_MODULES += $(WIFI_FIRMWARE_SYMLINKS)
 
 endif
