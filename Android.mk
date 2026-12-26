@@ -69,4 +69,40 @@ $(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini: $(LOCAL_INSTALLED
 
 ALL_DEFAULT_INSTALLED_MODULES += $(WIFI_FIRMWARE_SYMLINKS)
 
+# Legacy ueventd.rc symlink for Halium 11 ueventd
+VENDOR_UEVENTD_SYMLINK := $(TARGET_OUT_VENDOR)/ueventd.rc
+$(VENDOR_UEVENTD_SYMLINK): $(LOCAL_INSTALLED_MODULE)
+	@echo "Vendor ueventd.rc link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /vendor/etc/ueventd.rc $@
+
+# Qualcomm RFS symlinks required by tftp_server to serve wlanmdsp.mbn and modem FS
+RFS_MSM_MPSS_DIR := $(TARGET_OUT_VENDOR)/rfs/msm/mpss
+RFS_MSM_MPSS_SYMLINKS := \
+	$(RFS_MSM_MPSS_DIR)/readonly/firmware \
+	$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware \
+	$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware_mnt \
+	$(RFS_MSM_MPSS_DIR)/readwrite \
+	$(RFS_MSM_MPSS_DIR)/shared \
+	$(RFS_MSM_MPSS_DIR)/hlos \
+	$(RFS_MSM_MPSS_DIR)/ramdumps
+
+$(RFS_MSM_MPSS_DIR)/readonly/firmware: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware_mnt $@
+$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware $@
+$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware_mnt: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware_mnt $@
+$(RFS_MSM_MPSS_DIR)/readwrite: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/rfs/msm/mpss $@
+$(RFS_MSM_MPSS_DIR)/shared: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/rfs/shared $@
+$(RFS_MSM_MPSS_DIR)/hlos: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/hlos_rfs/shared $@
+$(RFS_MSM_MPSS_DIR)/ramdumps: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /data/vendor/tombstones/rfs/modem $@
+
+ALL_DEFAULT_INSTALLED_MODULES += $(VENDOR_UEVENTD_SYMLINK) $(RFS_MSM_MPSS_SYMLINKS)
+
 endif
