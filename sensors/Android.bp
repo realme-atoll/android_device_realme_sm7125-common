@@ -3,7 +3,10 @@ cc_library_shared {
     vendor: true,
     defaults: ["android.hardware.sensors@2.X-multihal-defaults"],
     srcs: ["SubHal.cpp"],
-    shared_libs: ["libdl"],
+    shared_libs: [
+        "android.hardware.sensors@2.0-ScopedWakelock",
+        "libdl",
+    ],
     cpp_std: "c++17",
     cflags: ["-Wall", "-Wextra", "-Werror"],
 }
