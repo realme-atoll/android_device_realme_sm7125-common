@@ -20,7 +20,6 @@ cc_library_static {
     srcs: ["init_realme_sm7125.cpp"],
     whole_static_libs: ["libbase"],
     include_dirs: [
-        "system/libbase/include",
         "system/core/init"
     ]
 }

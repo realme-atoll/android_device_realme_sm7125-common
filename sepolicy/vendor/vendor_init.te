@@ -21,11 +21,6 @@ set_prop(vendor_init, vendor_ims_prop);
 set_prop(vendor_init, oppo_fingerprint_prop);
 set_prop(vendor_init, vendor_dpmhalservice_prop);
 
-# Allow setting properties
-allow vendor_init vendor_cgroup_follow_prop:property_service set;
-
-
-
 allow vendor_ssr_setup sysfs:file { write };
 allow vendor_init tmpfs:dir { search };
 allow vendor_init tmpfs:file { getattr open read };

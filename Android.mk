@@ -7,7 +7,7 @@
 LOCAL_PATH := $(call my-dir)
 
 ifneq ($(filter sm7125 RMX2061 RMX2170 RMX3081,$(TARGET_DEVICE)),)
-include $(call all-makefiles-under,$(LOCAL_PATH))
+include $(filter-out $(LOCAL_PATH)/RealmeParts/Android.mk $(LOCAL_PATH)/removePackages/Android.mk,$(call all-makefiles-under,$(LOCAL_PATH)))
 
 include $(CLEAR_VARS)
 
@@ -50,5 +50,59 @@ $(EGL_64_SYMLINKS): $(LOCAL_INSTALLED_MODULE)
 	$(hide) ln -sf egl/$(notdir $@) $@
 
 ALL_DEFAULT_INSTALLED_MODULES += $(EGL_32_SYMLINKS) $(EGL_64_SYMLINKS)
+
+WIFI_FIRMWARE_SYMLINKS := \
+	$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/wlan_mac.bin \
+	$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini
+
+$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/wlan_mac.bin: $(LOCAL_INSTALLED_MODULE)
+	@echo "WiFi firmware link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /mnt/vendor/persist/wlan_mac.bin $@
+
+$(TARGET_OUT_VENDOR)/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini: $(LOCAL_INSTALLED_MODULE)
+	@echo "WiFi firmware link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /vendor/etc/wifi/WCNSS_qcom_cfg.ini $@
+
+ALL_DEFAULT_INSTALLED_MODULES += $(WIFI_FIRMWARE_SYMLINKS)
+
+# Legacy ueventd.rc symlink for Halium 11 ueventd
+VENDOR_UEVENTD_SYMLINK := $(TARGET_OUT_VENDOR)/ueventd.rc
+$(VENDOR_UEVENTD_SYMLINK): $(LOCAL_INSTALLED_MODULE)
+	@echo "Vendor ueventd.rc link: $@"
+	@mkdir -p $(dir $@)
+	@rm -rf $@
+	$(hide) ln -sf /vendor/etc/ueventd.rc $@
+
+# Qualcomm RFS symlinks required by tftp_server to serve wlanmdsp.mbn and modem FS
+RFS_MSM_MPSS_DIR := $(TARGET_OUT_VENDOR)/rfs/msm/mpss
+RFS_MSM_MPSS_SYMLINKS := \
+	$(RFS_MSM_MPSS_DIR)/readonly/firmware \
+	$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware \
+	$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware_mnt \
+	$(RFS_MSM_MPSS_DIR)/readwrite \
+	$(RFS_MSM_MPSS_DIR)/shared \
+	$(RFS_MSM_MPSS_DIR)/hlos \
+	$(RFS_MSM_MPSS_DIR)/ramdumps
+
+$(RFS_MSM_MPSS_DIR)/readonly/firmware: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware_mnt $@
+$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware $@
+$(RFS_MSM_MPSS_DIR)/readonly/vendor/firmware_mnt: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /vendor/firmware_mnt $@
+$(RFS_MSM_MPSS_DIR)/readwrite: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/rfs/msm/mpss $@
+$(RFS_MSM_MPSS_DIR)/shared: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/rfs/shared $@
+$(RFS_MSM_MPSS_DIR)/hlos: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /mnt/vendor/persist/hlos_rfs/shared $@
+$(RFS_MSM_MPSS_DIR)/ramdumps: $(LOCAL_INSTALLED_MODULE)
+	@mkdir -p $(dir $@) && rm -rf $@ && ln -sf /data/vendor/tombstones/rfs/modem $@
+
+ALL_DEFAULT_INSTALLED_MODULES += $(VENDOR_UEVENTD_SYMLINK) $(RFS_MSM_MPSS_SYMLINKS)
 
 endif

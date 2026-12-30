@@ -5,11 +5,13 @@
 #include <log/log.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "Batch.h"
 
@@ -20,15 +22,23 @@ using namespace ::android::hardware;
 using namespace ::android::hardware::sensors::V1_0;
 using ::android::hardware::sensors::V2_0::implementation::IHalProxyCallback;
 using ::android::hardware::sensors::V2_0::implementation::ISensorsSubHal;
+using ::android::hardware::sensors::V2_0::implementation::ScopedWakelock;
 
 class SubHal final : public ISensorsSubHal {
   public:
     explicit SubHal(ISensorsSubHal* delegate) : delegate_(delegate) {}
 
+    int32_t wiseLightHandle() const { return wiseLightHandle_.load(std::memory_order_acquire); }
+
     Return<void> getSensorsList(getSensorsList_cb callback) override {
         return delegate_->getSensorsList([&](const hidl_vec<SensorInfo>& sensors) {
+            hidl_vec<SensorInfo> out = sensors;
             std::unordered_map<int32_t, int64_t> polling;
-            for (const auto& sensor : sensors) {
+            bool hasStandardLight = false;
+            for (const auto& sensor : out) {
+                if (sensor.type == SensorType::LIGHT) {
+                    hasStandardLight = true;
+                }
                 std::string name = sensor.name.c_str();
                 std::transform(name.begin(), name.end(), name.begin(),
                                [](unsigned char c) { return std::tolower(c); });
@@ -40,11 +50,29 @@ class SubHal final : public ISensorsSubHal {
                     polling.emplace(sensor.sensorHandle, int64_t{sensor.minDelay} * 1000);
                 }
             }
+
+            int32_t wiseHandle = -1;
+            if (!hasStandardLight) {
+                for (auto& sensor : out) {
+                    if (sensor.typeAsString == "qti.sensor.wise_light" ||
+                        sensor.typeAsString == "android.sensor.wise_light") {
+                        ALOGI("Aliasing %s (handle=%d, origType=%d) to SensorType::LIGHT",
+                              sensor.typeAsString.c_str(), sensor.sensorHandle,
+                              static_cast<int>(sensor.type));
+                        wiseHandle = sensor.sensorHandle;
+                        sensor.type = SensorType::LIGHT;
+                        sensor.typeAsString = "android.sensor.light";
+                        break;
+                    }
+                }
+            }
+
+            wiseLightHandle_.store(wiseHandle, std::memory_order_release);
             {
                 std::lock_guard<std::mutex> lock(mutex_);
                 polling_ = std::move(polling);
             }
-            callback(sensors);
+            callback(out);
         });
     }
 
@@ -60,7 +88,10 @@ class SubHal final : public ISensorsSubHal {
     }
 
     Return<Result> initialize(const sp<IHalProxyCallback>& callback) override {
-        return delegate_->initialize(callback);
+        if (!callback) {
+            return delegate_->initialize(callback);
+        }
+        return delegate_->initialize(new ProxyCallback(callback, this));
     }
     const std::string getName() override { return delegate_->getName(); }
     Return<Result> setOperationMode(OperationMode mode) override {
@@ -89,7 +120,51 @@ class SubHal final : public ISensorsSubHal {
     }
 
   private:
+    class ProxyCallback final : public IHalProxyCallback {
+      public:
+        ProxyCallback(const sp<IHalProxyCallback>& target, const SubHal* subhal)
+            : target_(target), subhal_(subhal) {}
+
+        Return<void> onDynamicSensorsConnected(const hidl_vec<SensorInfo>& sensorInfos) override {
+            return target_->onDynamicSensorsConnected(sensorInfos);
+        }
+        Return<void> onDynamicSensorsDisconnected(const hidl_vec<int32_t>& sensorHandles) override {
+            return target_->onDynamicSensorsDisconnected(sensorHandles);
+        }
+        void postEvents(const std::vector<Event>& events, ScopedWakelock wakelock) override {
+            const int32_t handle = subhal_->wiseLightHandle();
+            if (handle >= 0) {
+                bool needsRewrite = false;
+                for (const auto& event : events) {
+                    if (event.sensorHandle == handle && event.sensorType != SensorType::LIGHT) {
+                        needsRewrite = true;
+                        break;
+                    }
+                }
+                if (needsRewrite) {
+                    std::vector<Event> patched = events;
+                    for (auto& event : patched) {
+                        if (event.sensorHandle == handle && event.sensorType != SensorType::LIGHT) {
+                            event.sensorType = SensorType::LIGHT;
+                        }
+                    }
+                    target_->postEvents(patched, std::move(wakelock));
+                    return;
+                }
+            }
+            target_->postEvents(events, std::move(wakelock));
+        }
+        ScopedWakelock createScopedWakelock(bool lock) override {
+            return target_->createScopedWakelock(lock);
+        }
+
+      private:
+        sp<IHalProxyCallback> target_;
+        const SubHal* subhal_;
+    };
+
     ISensorsSubHal* const delegate_;
+    std::atomic<int32_t> wiseLightHandle_{-1};
     std::mutex mutex_;
     std::unordered_map<int32_t, int64_t> polling_;
 };
