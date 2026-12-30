@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-#define LOG_TAG "android.hardware.biometrics.fingerprint@2.3-service.realme_sm7125"
-#define LOG_VERBOSE "android.hardware.biometrics.fingerprint@2.3-service.realme_sm7125"
+#define LOG_TAG "android.hardware.biometrics.fingerprint@2.1-service.realme_sm7125"
+#define LOG_VERBOSE "android.hardware.biometrics.fingerprint@2.1-service.realme_sm7125"
 
 #include <android-base/logging.h>
 #include <android-base/properties.h>
@@ -29,6 +29,7 @@
 
 #define FP_PRESS_PATH "/sys/kernel/oppo_display/notify_fppress"
 #define DIMLAYER_PATH "/sys/kernel/oppo_display/dimlayer_hbm"
+#define HBM_PATH "/sys/kernel/oppo_display/hbm"
 #define POWER_STATUS_PATH "/sys/kernel/oppo_display/power_status"
 #define PRJNAME_PATH "/proc/oplusVersion/prjName"
 
@@ -36,7 +37,7 @@ namespace android {
 namespace hardware {
 namespace biometrics {
 namespace fingerprint {
-namespace V2_3 {
+namespace V2_1 {
 namespace implementation {
 
 template <typename T>
@@ -82,6 +83,12 @@ bool BiometricsFingerprint::setDimlayerHbm(unsigned int value) {
     return true;
 }
 
+bool BiometricsFingerprint::setHbm(unsigned int value) {
+    if (!isUdfps()) return false;
+    set(HBM_PATH, value);
+    return true;
+}
+
 bool BiometricsFingerprint::setFpPress(unsigned int value) {
     if (!isUdfps()) return false;
     set(FP_PRESS_PATH, value);
@@ -110,52 +117,61 @@ public:
     OplusClientCallback(sp<android::hardware::biometrics::fingerprint::V2_1::IBiometricsFingerprintClientCallback> clientCallback) : mClientCallback(clientCallback) {}
     Return<void> onEnrollResult(uint64_t deviceId, uint32_t fingerId,
         uint32_t groupId, uint32_t remaining) {
-        if (remaining == 0) {
-            BiometricsFingerprint::setDimlayerHbm(0);
-            BiometricsFingerprint::setFpPress(0);
+        if (mClientCallback != nullptr && !mClientCallback->onEnrollResult(deviceId, fingerId, groupId, remaining).isOk()) {
+            LOG(ERROR) << "failed to invoke onEnrollResult callback";
         }
-        return mClientCallback->onEnrollResult(deviceId, fingerId, groupId, remaining);
+        return Void();
     }
 
     Return<void> onAcquired(uint64_t deviceId, vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintAcquiredInfo acquiredInfo,
         int32_t vendorCode) {
 
         if (BiometricsFingerprint::isUdfps()) {
-            if (acquiredInfo == vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintAcquiredInfo::ACQUIRED_TOO_FAST) {
+            if (acquiredInfo == vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintAcquiredInfo::ACQUIRED_TOO_FAST ||
+                acquiredInfo == vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintAcquiredInfo::ACQUIRED_VENDOR) {
                 return Void();
             }
         }
 
-        return mClientCallback->onAcquired(deviceId, OplusToAOSPFingerprintAcquiredInfo(acquiredInfo), vendorCode);
+        if (mClientCallback != nullptr && !mClientCallback->onAcquired(deviceId, OplusToAOSPFingerprintAcquiredInfo(acquiredInfo), vendorCode).isOk()) {
+            LOG(ERROR) << "failed to invoke onAcquired callback";
+        }
+        return Void();
     }
 
     Return<void> onAuthenticated(uint64_t deviceId, uint32_t fingerId, uint32_t groupId,
         const hidl_vec<uint8_t>& token) {
-        if (fingerId != 0) {
-            BiometricsFingerprint::setDimlayerHbm(0);
-            BiometricsFingerprint::setFpPress(0);
+        if (mClientCallback != nullptr && !mClientCallback->onAuthenticated(deviceId, fingerId, groupId, token).isOk()) {
+            LOG(ERROR) << "failed to invoke onAuthenticated callback";
         }
-        return mClientCallback->onAuthenticated(deviceId, fingerId, groupId, token);
+        return Void();
     }
 
     Return<void> onError(uint64_t deviceId, vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintError error, int32_t vendorCode) {
-        BiometricsFingerprint::setFpPress(0);
-        BiometricsFingerprint::setDimlayerHbm(0);
-        return mClientCallback->onError(deviceId, OplusToAOSPFingerprintError(error), vendorCode);
+        if (mClientCallback != nullptr && !mClientCallback->onError(deviceId, OplusToAOSPFingerprintError(error), vendorCode).isOk()) {
+            LOG(ERROR) << "failed to invoke onError callback";
+        }
+        return Void();
     }
 
     Return<void> onRemoved(uint64_t deviceId, uint32_t fingerId, uint32_t groupId,
         uint32_t remaining) {
-        return mClientCallback->onRemoved(deviceId, fingerId, groupId, remaining);
+        if (mClientCallback != nullptr && !mClientCallback->onRemoved(deviceId, fingerId, groupId, remaining).isOk()) {
+            LOG(ERROR) << "failed to invoke onRemoved callback";
+        }
+        return Void();
     }
 
     Return<void> onEnumerate(uint64_t deviceId, uint32_t fingerId, uint32_t groupId,
         uint32_t remaining) {
-        return mClientCallback->onEnumerate(deviceId, fingerId, groupId, remaining);
+        if (mClientCallback != nullptr && !mClientCallback->onEnumerate(deviceId, fingerId, groupId, remaining).isOk()) {
+            LOG(ERROR) << "failed to invoke onEnumerate callback";
+        }
+        return Void();
     }
 
-    Return<void> onTouchDown(uint64_t deviceId) { return Void(); }
-    Return<void> onTouchUp(uint64_t deviceId) { return Void(); }
+    Return<void> onTouchDown(uint64_t /*deviceId*/) { return Void(); }
+    Return<void> onTouchUp(uint64_t /*deviceId*/) { return Void(); }
     Return<void> onMonitorEventTriggered(uint32_t type, const hidl_string& data) { return Void(); }
     Return<void> onImageInfoAcquired(uint32_t type, uint32_t quality, uint32_t match_score) { return Void(); }
     Return<void> onSyncTemplates(uint64_t deviceId, const hidl_vec<uint32_t>& fingerId, uint32_t remaining) {
@@ -163,12 +179,17 @@ public:
             return Void();
         }
         if (fingerId.size() == 0) {
-            mClientCallback->onEnumerate(deviceId, 0, 0, 0);
+            if (!mClientCallback->onEnumerate(deviceId, 0, 0, 0).isOk()) {
+                LOG(ERROR) << "failed to invoke onEnumerate callback in onSyncTemplates";
+            }
             return Void();
         }
         for (size_t i = 0; i < fingerId.size(); i++) {
             uint32_t rem = fingerId.size() - 1 - i;
-            mClientCallback->onEnumerate(deviceId, fingerId[i], 0, rem);
+            if (!mClientCallback->onEnumerate(deviceId, fingerId[i], 0, rem).isOk()) {
+                LOG(ERROR) << "failed to invoke onEnumerate callback in onSyncTemplates";
+                break;
+            }
         }
         return Void();
     }
@@ -245,8 +266,6 @@ Return<RequestStatus> BiometricsFingerprint::enroll(const hidl_array<uint8_t, 69
 }
 
 Return<RequestStatus> BiometricsFingerprint::postEnroll()  {
-    setFpPress(0);
-    setDimlayerHbm(0);
     return OplusToAOSPRequestStatus(mOplusBiometricsFingerprint->postEnroll());
 }
 
@@ -255,8 +274,6 @@ Return<uint64_t> BiometricsFingerprint::getAuthenticatorId()  {
 }
 
 Return<RequestStatus> BiometricsFingerprint::cancel()  {
-    setFpPress(0);
-    setDimlayerHbm(0);
     RequestStatus ret = OplusToAOSPRequestStatus(mOplusBiometricsFingerprint->cancel());
     if (ret == RequestStatus::SYS_OK) {
         vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintError err = vendor::oplus::hardware::biometrics::fingerprint::V2_1::FingerprintError::ERROR_CANCELED;
@@ -284,30 +301,8 @@ Return<RequestStatus> BiometricsFingerprint::authenticate(uint64_t operationId, 
     return OplusToAOSPRequestStatus(mOplusBiometricsFingerprint->authenticate(operationId, gid));
 }
 
-Return<void> BiometricsFingerprint::onShowUdfpsOverlay() {
-    return Void();
-}
-
-Return<void> BiometricsFingerprint::onFingerUp() {
-    setFpPress(0);
-    setDimlayerHbm(0);
-    return Void();
-}
-
-Return<void> BiometricsFingerprint::onFingerDown(uint32_t, uint32_t, float, float) {
-    setDimlayerHbm(1);
-    setFpPress(1);
-    return Void();
-}
-
-Return<void> BiometricsFingerprint::onHideUdfpsOverlay() {
-    setFpPress(0);
-    setDimlayerHbm(0);
-    return Void();
-}
-
 } // namespace implementation
-}  // namespace V2_3
+}  // namespace V2_1
 }  // namespace fingerprint
 }  // namespace biometrics
 }  // namespace hardware
