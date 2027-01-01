@@ -31,163 +31,59 @@
 # SPDX-License-Identifier: BSD-3-Clause-Clear
 #
 
-function configure_read_ahead_kb_values() {
-    MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-    MemTotal=${MemTotalStr:16:8}
-
-    dmpts=$(ls /sys/block/*/queue/read_ahead_kb 2>/dev/null | grep -E "dm-|mmc|sd[a-z]")
-
-    # Set 128 for <= 3GB &
-    # set 512 for >= 4GB targets.
-    if [ $MemTotal -le 3145728 ]; then
-        for dm in $dmpts; do
-            echo 128 > $dm
-        done
-        for bdi in /sys/class/bdi/*/read_ahead_kb; do
-            [ -f "$bdi" ] && echo 128 > "$bdi"
-        done
-    else
-        for dm in $dmpts; do
-            echo 512 > $dm
-        done
-        for bdi in /sys/class/bdi/*/read_ahead_kb; do
-            [ -f "$bdi" ] && echo 512 > "$bdi"
-        done
-    fi
-}
-
-function enable_swap() {
-    # Enable swap if not already enabled
-    if [ ! -f /proc/swaps ] || [ -z "$(cat /proc/swaps | grep zram0)" ]; then
-        return 0
-    fi
-}
-
-function configure_memory_parameters() {
-    # Unified memory configuration for Atoll device (Realme 6 Pro: 6GB/8GB RAM)
-    # Combines ZRAM setup and memory management parameters
-    
-    ProductName=`getprop ro.product.name`
-    arch_type=`uname -m`
-    MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-    MemTotal=${MemTotalStr:16:8}
-    
-    # Configure ZRAM parameters with zstd compression.
-    # zstd gives ~3.1x vs lz4's ~2x ratio -> ~50% more effective RAM, so more
-    # apps stay resident under pressure (trades a little swap-in latency, fine
-    # on SD720G). Helps the genuine memory-pressure path; the screen-on cached-app
-    # kill is a separate frameworks/base issue (PhoneWindowManager).
-    echo zstd > /sys/block/zram0/comp_algorithm
-    echo 100 > /proc/sys/vm/swappiness
-    echo 100 > /proc/sys/vm/direct_swappiness
-
-    # This oneshot can be started in charger mode and again after boot. Never
-    # format an active swap device a second time.
-    if [ -f /sys/block/zram0/disksize ] &&
-       ! grep -q '[/]zram0' /proc/swaps 2>/dev/null; then
-        # The live device uses far less than the available 4 GB swap. Prefer
-        # low-latency compression over zstd's unused extra density.
-        echo lz4 > /sys/block/zram0/comp_algorithm
-
-        if [ -f /sys/block/zram0/use_dedup ]; then
-            echo 1 > /sys/block/zram0/use_dedup
-        fi
-        
-        # Configure ZRAM size based on total RAM
-        if [ $MemTotal -le 4194304 ]; then
-            # 4GB RAM: 2.5GB ZRAM
-            echo 2684354560 > /sys/block/zram0/disksize
-            echo 4 > /sys/module/lowmemorykiller/parameters/almk_totalram_ratio
-        elif [ $MemTotal -le 6291456 ]; then
-            # 6GB RAM: 3GB ZRAM
-            echo 3221225472 > /sys/block/zram0/disksize
-            echo 6 > /sys/module/lowmemorykiller/parameters/almk_totalram_ratio
-        elif [ $MemTotal -le 8388608 ]; then
-            # 8GB RAM: 4GB ZRAM
-            echo 4294967296 > /sys/block/zram0/disksize
-            echo 8 > /sys/module/lowmemorykiller/parameters/almk_totalram_ratio
-        else
-            # 12GB+ RAM: 5GB ZRAM
-            echo 5368709120 > /sys/block/zram0/disksize
-            echo 10 > /sys/module/lowmemorykiller/parameters/almk_totalram_ratio
-        fi
-        
-        # Initialize and enable ZRAM swap
-        mkswap /dev/block/zram0
-        swapon /dev/block/zram0 -p 32758
-    fi
-    
-    # Configure Low Memory Killer parameters
-    # Read adj series and set adj threshold for PPR and ALMK
-    adj_series=`cat /sys/module/lowmemorykiller/parameters/adj`
-    adj_1="${adj_series#*,}"
-    set_almk_ppr_adj="${adj_1%%,*}"
-    
-    # Calculate PPR adj threshold (HOME adj and below should not be affected)
-    set_almk_ppr_adj=$(((set_almk_ppr_adj * 6) + 6))
-    echo $set_almk_ppr_adj > /sys/module/lowmemorykiller/parameters/adj_max_shift
-    
-    # Calculate vmpressure_file_min for 64-bit architecture
-    if [ "$arch_type" == "aarch64" ]; then
-        minfree_series=`cat /sys/module/lowmemorykiller/parameters/minfree`
-        minfree_1="${minfree_series#*,}"
-        rem_minfree_1="${minfree_1%%,*}"
-        minfree_2="${minfree_1#*,}"
-        rem_minfree_2="${minfree_2%%,*}"
-        minfree_3="${minfree_2#*,}"
-        rem_minfree_3="${minfree_3%%,*}"
-        minfree_4="${minfree_3#*,}"
-        rem_minfree_4="${minfree_4%%,*}"
-        minfree_5="${minfree_4#*,}"
-        
-        vmpres_file_min=$((minfree_5 + (minfree_5 - rem_minfree_4)))
-        echo $vmpres_file_min > /sys/module/lowmemorykiller/parameters/vmpressure_file_min
-    fi
-    
-    # Enable Adaptive LMK
-    echo 1 > /sys/module/lowmemorykiller/parameters/enable_adaptive_lmk
-    
-    # Enable OOM reaper
-    if [ -f /sys/module/lowmemorykiller/parameters/oom_reaper ]; then
-        echo 1 > /sys/module/lowmemorykiller/parameters/oom_reaper
-    fi
-    
-    # Configure Process Reclaim parameters
-    if [ -f /sys/devices/soc0/soc_id ]; then
-        soc_id=`cat /sys/devices/soc0/soc_id`
-    else
-        soc_id=`cat /sys/devices/system/soc/soc0/id`
-    fi
-    
-    # Set PPR parameters (excluding premium SoCs)
-    case "$soc_id" in
-        "321" | "341" | "292" | "319" | "246" | "291" | "305" | "312")
-            # Skip PPR for premium targets
-            ;;
-        *)
-            echo $set_almk_ppr_adj > /sys/module/process_reclaim/parameters/min_score_adj
-            echo 1 > /sys/module/process_reclaim/parameters/enable_process_reclaim
-            echo 50 > /sys/module/process_reclaim/parameters/pressure_min
-            echo 70 > /sys/module/process_reclaim/parameters/pressure_max
-            echo 30 > /sys/module/process_reclaim/parameters/swap_opt_eff
-            echo 512 > /sys/module/process_reclaim/parameters/per_swap_size
-            ;;
+configure_zram() {
+    # Another boot service or charger mode may have set up zram already.
+    # A nonzero disksize also protects an initialized but inactive device.
+    [ -b /dev/block/zram0 ] || return 0
+    read -r disksize < /sys/block/zram0/disksize || return 1
+    [ "$disksize" = 0 ] || return 0
+    command -v mkswap >/dev/null && command -v swapon >/dev/null || return 1
+    grep -q '/zram0[[:space:]]' /proc/swaps
+    case $? in
+        0) return 0 ;;
+        1) ;;  # Only a confirmed no-match permits initialization.
+        *) return 1 ;;
     esac
-    
-    # Set global VM parameters
-    echo 0 > /sys/module/vmpressure/parameters/allocstall_threshold
-    # wsf was forced to 1 (laziest reclaim -> kswapd wakes late -> direct-reclaim
-    # stalls/jank). Keep the upstream default distance so short-lived allocation
-    # bursts do not look like sustained low-memory pressure to userspace lmkd.
-    # 200 keeps ~350MB free on 8GB instead of ~95MB so allocations stop stalling
-    # in direct reclaim; lmkd's watermark math tracks the kernel's own targets.
+
+    if [ "$1" -le 4194304 ]; then
+        size=2684354560
+    elif [ "$1" -le 6291456 ]; then
+        size=3221225472
+    elif [ "$1" -le 8388608 ]; then
+        size=4294967296
+    else
+        size=5368709120
+    fi
+
+    # A successful disksize write claims the device. If another service won
+    # the race, the kernel rejects this write and we must skip mkswap.
+    echo lz4 > /sys/block/zram0/comp_algorithm || return 1
+    echo "$size" > /sys/block/zram0/disksize || return 1
+    mkswap /dev/block/zram0 && swapon /dev/block/zram0 -p 32758
+}
+
+configure_read_ahead_kb_values() {
+    # Preserve the Android 16 read-ahead policy for block devices and BDIs.
+    read_ahead=512
+    [ "$1" -gt 3145728 ] || read_ahead=128
+    for node in /sys/block/dm-*/queue/read_ahead_kb /sys/block/mmc*/queue/read_ahead_kb \
+                /sys/block/sd[a-z]*/queue/read_ahead_kb /sys/class/bdi/*/read_ahead_kb; do
+        [ -f "$node" ] || continue
+        echo "$read_ahead" > "$node"
+    done
+}
+
+configure_memory_parameters() {
+    read -r field mem_kb unit < /proc/meminfo || return 1
+    [ "$field" = "MemTotal:" ] && [ "$unit" = kB ] || return 1
+    case "$mem_kb" in
+        ''|*[!0-9]*|0) return 1 ;;
+    esac
+
+    configure_zram "$mem_kb" || echo "ZRAM setup failed, continuing VM tuning" >&2
+    echo 100 > /proc/sys/vm/swappiness
     echo 200 > /proc/sys/vm/watermark_scale_factor
-    
-    # Configure read-ahead values
-    configure_read_ahead_kb_values
-    
-    # Enable swap
-    enable_swap
+    configure_read_ahead_kb_values "$mem_kb"
 }
 
 # Core control parameters on silver
@@ -316,10 +212,6 @@ echo 0 > /sys/module/lpm_levels/parameters/sleep_disabled
 # reordering -> worse read tail-latency / "feels slow initially" on UFS. Cover sda-sdf,
 # not just sda, so every LUN (incl. the one backing /data) gets the better scheduler.
 for q in /sys/block/sd*/queue/scheduler; do echo deadline > $q; done
-
-# 2 kswapd threads (OPLUS multi-kswapd). 8GB/8-core: a single kswapd can't keep up when
-# zram reclaim is active, forcing foreground tasks into direct reclaim = stalls/jank.
-echo 2 > /proc/sys/vm/kswapd_threads
 
 # ---- GPU (Adreno 618) tuning ----
 # Stock had NO gpu governor setup, leaving the Adreno on raw defaults. Keep the correct
