@@ -71,7 +71,8 @@ static std::string get(const std::string& path, const std::string& def) {
     return result.empty() ? def : result;
 }
 
-static const bool sIsUdfps = (get(PRJNAME_PATH, "") == "206B1");
+static const std::string sPrjName = get(PRJNAME_PATH, "");
+static const bool sIsUdfps = (sPrjName == "206B1" || sPrjName == "20711");
 
 bool BiometricsFingerprint::isUdfps() {
     return sIsUdfps;
