@@ -96,6 +96,11 @@ void Light::handleBacklight(const LightState& state) {
     }
     uint32_t sentBrightness = rgbToBrightness(state);
     uint32_t brightness = sentBrightness * maxBrightness / kDefaultMaxBrightness;
+    // LightsService rounds the AMOLED transition (2047/4095) to 8-bit code 128.
+    // Scaling that code to 2055 would switch the panel into sunlight HBM.
+    if (maxBrightness == 4095 && sentBrightness == 128) {
+        brightness = 2047;
+    }
     LOG(DEBUG) << "Writing backlight brightness " << brightness
                << " (orig " << sentBrightness << ")";
     set("/sys/class/backlight/panel0-backlight/brightness", brightness);

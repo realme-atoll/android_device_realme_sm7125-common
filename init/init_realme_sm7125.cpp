@@ -66,7 +66,7 @@ void check_nfc_support()
 
      LOG(INFO) << "oppo_nfc : chipset " << chipset;
 
-    if (chipset != "NULL") {
+    if (!chipset.empty() && chipset != "NULL") {
         property_override("ro.boot.product.hardware.sku", "nfc");
     }
 }
