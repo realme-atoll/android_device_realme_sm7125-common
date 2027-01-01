@@ -31,72 +31,76 @@
 # SPDX-License-Identifier: BSD-3-Clause-Clear
 #
 
+function configure_zram() {
+    # Charger boot and normal boot can both reach this oneshot. Only initialize
+    # a present, uninitialized, inactive device after all guards have passed.
+    [ -b /dev/block/zram0 ] || return 0
+    [ -r /sys/block/zram0/disksize ] || return 1
+    local disksize initstate dedup
+    read -r disksize < /sys/block/zram0/disksize || return 1
+    [ "$disksize" = 0 ] || return 0
+    [ -r /sys/block/zram0/initstate ] || return 1
+    read -r initstate < /sys/block/zram0/initstate || return 1
+    [ "$initstate" = 0 ] || return 0
+    [ -r /proc/swaps ] || return 1
+    grep -q '/zram0[[:space:]]' /proc/swaps
+    case $? in
+        0) return 0 ;;
+        1) ;;
+        *) return 1 ;;
+    esac
+    command -v mkswap >/dev/null && command -v swapon >/dev/null || return 1
+
+    local size
+    if [ "$1" -le 4194304 ]; then
+        size=2684354560
+    elif [ "$1" -le 6291456 ]; then
+        size=3221225472
+    elif [ "$1" -le 8388608 ]; then
+        size=4294967296
+    else
+        size=5368709120
+    fi
+
+    echo lz4 > /sys/block/zram0/comp_algorithm || return 1
+    # CONFIG_ZRAM_DEDUP=n still exposes use_dedup read-only, reporting 0.
+    if [ -f /sys/block/zram0/use_dedup ]; then
+        read -r dedup < /sys/block/zram0/use_dedup
+        if [ "$dedup" != 0 ]; then
+            echo 0 > /sys/block/zram0/use_dedup ||
+                echo "ZRAM: unable to disable dedup; continuing" >&2
+        fi
+    fi
+    # Keep regular writes on LZ4. ZSTD remains an optional recompression codec.
+    if [ -w /sys/block/zram0/recomp_algorithm ]; then
+        echo "algo=zstd priority=1" > /sys/block/zram0/recomp_algorithm ||
+            echo "ZRAM: secondary ZSTD unavailable; retaining LZ4" >&2
+    fi
+    echo "$size" > /sys/block/zram0/disksize || return 1
+    mkswap /dev/block/zram0 && swapon /dev/block/zram0 -p 32758
+}
+
 function configure_read_ahead_kb_values() {
-    # Atoll uses UFS, not mmcblk. Large 512 KB readahead wastes page cache on
-    # random app workloads; 128 KB keeps useful pages resident for longer.
-    for read_ahead in /sys/block/sd*/queue/read_ahead_kb \
-                      /sys/block/dm-*/queue/read_ahead_kb; do
-        [ -f "$read_ahead" ] && echo 128 > "$read_ahead"
+    # Preserve the UFS policy and target whole block devices only.
+    for node in /sys/block/dm-*/queue/read_ahead_kb \
+                /sys/block/sd[a-z]*/queue/read_ahead_kb; do
+        [ -f "$node" ] || continue
+        echo 128 > "$node"
     done
 }
 
 function configure_memory_parameters() {
-    # Unified memory configuration for Atoll device (Realme 6 Pro: 6GB/8GB RAM)
-    # Combines ZRAM setup and memory management parameters
-    
-    MemTotalStr=`cat /proc/meminfo | grep MemTotal`
-    MemTotal=${MemTotalStr:16:8}
-    
+    local field mem_kb unit
+    read -r field mem_kb unit < /proc/meminfo || return 1
+    [ "$field" = "MemTotal:" ] && [ "$unit" = kB ] || return 1
+    case "$mem_kb" in
+        ''|*[!0-9]*|0) return 1 ;;
+    esac
+
+    configure_zram "$mem_kb" || echo "ZRAM setup failed, continuing VM tuning" >&2
     echo 100 > /proc/sys/vm/swappiness
-
-    # This oneshot can be started in charger mode and again after boot. Never
-    # format an active swap device a second time.
-    if [ -f /sys/block/zram0/disksize ] &&
-       ! grep -q '[/]zram0' /proc/swaps 2>/dev/null &&
-       [ "$(cat /sys/block/zram0/initstate)" = "0" ]; then
-        echo lz4 > /sys/block/zram0/comp_algorithm || return 1
-
-        if [ -f /sys/block/zram0/use_dedup ]; then
-            echo 0 > /sys/block/zram0/use_dedup
-        fi
-        # Keep normal writes on LZ4; recompression remains explicitly triggered.
-        if [ -w /sys/block/zram0/recomp_algorithm ]; then
-            echo "algo=zstd priority=1" > /sys/block/zram0/recomp_algorithm ||
-                echo "ZRAM: secondary ZSTD unavailable; retaining LZ4" >&2
-        fi
-        
-        # Configure ZRAM size based on total RAM
-        if [ $MemTotal -le 4194304 ]; then
-            # 4GB RAM: 2.5GB ZRAM
-            echo 2684354560 > /sys/block/zram0/disksize || return 1
-        elif [ $MemTotal -le 6291456 ]; then
-            # 6GB RAM: 3GB ZRAM
-            echo 3221225472 > /sys/block/zram0/disksize || return 1
-        elif [ $MemTotal -le 8388608 ]; then
-            # 8GB RAM: 4GB ZRAM
-            echo 4294967296 > /sys/block/zram0/disksize || return 1
-        else
-            # 12GB+ RAM: 5GB ZRAM
-            echo 5368709120 > /sys/block/zram0/disksize || return 1
-        fi
-        
-        # Initialize and enable ZRAM swap
-        mkswap /dev/block/zram0 || return 1
-        swapon /dev/block/zram0 -p 32758 || return 1
-
-    fi
-
-    # Set global VM parameters
-    # wsf was forced to 1 (laziest reclaim -> kswapd wakes late -> direct-reclaim
-    # stalls/jank). Keep the upstream default distance so short-lived allocation
-    # bursts do not look like sustained low-memory pressure to userspace lmkd.
-    # 200 keeps ~350MB free on 8GB instead of ~95MB so allocations stop stalling
-    # in direct reclaim; lmkd's watermark math tracks the kernel's own targets.
     echo 200 > /proc/sys/vm/watermark_scale_factor
-    
-    # Configure read-ahead values
     configure_read_ahead_kb_values
-    
 }
 
 # Core control parameters on silver
@@ -225,10 +229,6 @@ echo 0 > /sys/module/lpm_levels/parameters/sleep_disabled
 # reordering -> worse read tail-latency / "feels slow initially" on UFS. Cover sda-sdf,
 # not just sda, so every LUN (incl. the one backing /data) gets the better scheduler.
 for q in /sys/block/sd*/queue/scheduler; do echo deadline > $q; done
-
-# 2 kswapd threads (OPLUS multi-kswapd). 8GB/8-core: a single kswapd can't keep up when
-# zram reclaim is active, forcing foreground tasks into direct reclaim = stalls/jank.
-echo 2 > /proc/sys/vm/kswapd_threads
 
 # ---- GPU (Adreno 618) tuning ----
 # Stock had NO gpu governor setup, leaving the Adreno on raw defaults. Keep the correct
