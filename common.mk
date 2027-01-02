@@ -100,8 +100,6 @@ TARGET_SUPPORTS_OMX_SERVICE := false
 PRODUCT_PACKAGES += \
     android.hardware.camera.provider@2.4-impl \
     android.hardware.camera.provider@2.4-service_64 \
-    CameraExtensionsProxy \
-    camera.extensions.realme_sm7125 \
     camera.realme_sm7125
 
 # CamX must size its JPEG buffers before the module receives capture requests.
@@ -501,7 +499,7 @@ PRODUCT_PACKAGES += \
 
 # WiFi
 PRODUCT_PACKAGES += \
-    android.hardware.wifi-service \
+    android.hardware.wifi@1.0-service \
     hostapd \
     libwifi-hal-qcom \
     libwpa_client \
